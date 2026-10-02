@@ -1,6 +1,6 @@
 node_modules
 .vite
-.env.*
+.env
 coverage
 .DS_Store
 .turbo

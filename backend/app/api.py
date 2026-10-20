@@ -38,7 +38,7 @@ def calculate(req: CalcRequest):
     elif req.operation == "divide":
         return CalcResponse(result=req.a / req.b)
 
-@app.get("/accounts/{user_id}")
-async def get_tasks(user_id: str):
-    data = supabase.table("account").select("*").eq("user_id", user_id).execute()
+@app.get("/artwork")
+async def get_artwork():
+    data = supabase.table("artwork").select("*").execute()
     return data.data

@@ -56,7 +56,7 @@ class PurchaseRequest(BaseModel):
     buyer_id: str
 
 # get the list of sales
-@app.get("/api/listings/active")
+@app.get("/listings/active")
 def get_active_listings(page: int = 1, page_size: int = 10):
     start = (page - 1) * page_size
     end = start + page_size - 1
@@ -72,12 +72,14 @@ def get_active_listings(page: int = 1, page_size: int = 10):
     for row in response.data:
         art = row.get("artwork", {})
         artist = art.get("artist", {}) if art else {}
+        title = art.get("title") if art else None
         results.append({
             "artwork_id": row["artwork_id"],
             "seller_id": row["seller_id"],
             "price": row["price"],
             "listing_time": row["listing_time"],
-            "artwork_title": art.get("title") if art else None,
+            "title": title,             
+            "artwork_title": title,     
             "thumbnail": art.get("thumbnail") if art else None,
             "year_made": art.get("year_made") if art else None,
             "artist_name": artist.get("artist_name") if artist else None,
@@ -85,7 +87,7 @@ def get_active_listings(page: int = 1, page_size: int = 10):
     return results
 
 # sellers put the artwork on sale
-@app.post("/api/listings/create", status_code=status.HTTP_201_CREATED)
+@app.post("/listings/create", status_code=status.HTTP_201_CREATED)
 def create_listing(data: ListingCreate):
     art_check = supabase.table("artwork").select("artwork_id").eq("artwork_id", data.artwork_id).execute()
     if not art_check.data:
@@ -110,8 +112,8 @@ def create_listing(data: ListingCreate):
 
     return {"message": "Listing created successfully", "artwork_id": data.artwork_id}
 
-# buyer purchasing
-@app.post("/api/listings/purchase")
+# buyers purchasing
+@app.post("/listings/purchase")
 def purchase_listing(data: PurchaseRequest):
     buyer_check = supabase.table("buyer").select("user_id").eq("user_id", data.buyer_id).execute()
     if not buyer_check.data:
@@ -131,7 +133,7 @@ def purchase_listing(data: PurchaseRequest):
     return {"message": "Purchase successful", "buyer_id": data.buyer_id, "artwork_id": data.artwork_id}
 
 # the purchase history of buyers
-@app.get("/api/buyer/{buyer_id}/purchases")
+@app.get("/buyer/{buyer_id}/purchases")
 def get_buyer_purchases(buyer_id: str):
     response = supabase.table("listing") \
         .select("*, artwork(title, thumbnail), seller(user_id)") \
@@ -142,18 +144,20 @@ def get_buyer_purchases(buyer_id: str):
     results = []
     for row in response.data:
         art = row.get("artwork", {})
+        title = art.get("title") if art else None
         results.append({
             "artwork_id": row["artwork_id"],
             "seller_id": row["seller_id"],
             "price": row["price"],
             "purchase_time": row["purchase_time"],
-            "artwork_title": art.get("title") if art else None,
+            "title": title,             
+            "artwork_title": title,
             "thumbnail": art.get("thumbnail") if art else None,
         })
     return results
 
-# statistics on sellers' sales
-@app.get("/api/seller/{seller_id}/sales-summary")
+# sellers' sales statistics
+@app.get("/seller/{seller_id}/sales-summary")
 def get_seller_summary(seller_id: str):
     response = supabase.table("listing").select("price", "buyer_id").eq("seller_id", seller_id).execute()
     data = response.data

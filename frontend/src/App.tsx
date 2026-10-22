@@ -4,8 +4,10 @@ import {Container, MantineProvider, Text} from "@mantine/core";
 import {useEffect, useState} from "react";
 import type {Artwork} from "./types.ts";
 import Homepage from "./components/Homepage.tsx";
-import ArtworkDetailRoute from "./components/ArtworkDetail.tsx";
+import ArtworkDetailRoute from "./components/ArtworkDetailRoute.tsx";
 import AppShellLayout from "./components/AppShellLayout.tsx";
+import '@fontsource-variable/fraunces';
+import '@fontsource-variable/inter';
 
 const user = {firstName: "Jane", lastName: "Doe", role: "Buyer"}; // TODO: replace with real user state
 

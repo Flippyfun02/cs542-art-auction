@@ -37,13 +37,10 @@ export async function getArtwork(filters: Filters, signal?: AbortSignal) {
     return parseResponse<Artwork[]>(response, "Could not fetch artwork")
 }
 
-export async function getArtworkById(id: number) {
-    const response = await fetch(`${PORT}/artwork`, {
-        method: "GET",
-        headers: {"Content-Type": "application/json"},
-    });
+export async function getArtworkById(id: string | number, signal?: AbortSignal) {
+    const response = await fetch(`${PORT}/artwork/${encodeURIComponent(String(id))}`, {signal});
     if (response.status === 404) return null;
-    return parseResponse<Artwork>(response, `Could not fetch artwork ${id}`)
+    return parseResponse<Artwork>(response, `Could not fetch artwork ${id}`);
 }
 
 export async function getFilterOptions() {

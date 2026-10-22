@@ -27,6 +27,49 @@ app.add_middleware(
 async def http_exception_handler(exc: HTTPException):
     return JSONResponse(status_code=exc.status_code, content={"error": exc.detail})
 
+class FilterOptions(BaseModel):
+    artists: list[str]
+    galleries: list[str]
+    mediums: list[str]
+    origins: list[str]
+    year_min: int | None
+    year_max: int | None
+@app.get("/artwork/filter-options", response_model=FilterOptions)
+async def get_artwork_filters():
+    response = supabase.table("filter_options").select("filter_type, filter_value").execute()
+
+    agg = defaultdict(list)
+    for row in response.data:
+        agg[row["filter_type"]].append(row["filter_value"])
+
+    year_min = (
+        supabase.table("artwork")
+        .select("year_made")
+        .not_.is_("year_made", "null")
+        .order("year_made", desc=False)
+        .limit(1)
+        .execute()
+        .data
+    )
+    year_max = (
+        supabase.table("artwork")
+        .select("year_made")
+        .not_.is_("year_made", "null")
+        .order("year_made", desc=True)
+        .limit(1)
+        .execute()
+        .data
+    )
+
+    return FilterOptions(
+        artists=sorted(agg["artists"]),
+        galleries=sorted(agg["galleries"]),
+        mediums=sorted(agg["mediums"]),
+        origins=sorted(agg["place_origins"]),
+        year_min=int(year_min[0]["year_made"]) if year_min else None,
+        year_max=int(year_max[0]["year_made"]) if year_max else None,
+    )
+
 def resolve_ids(table: str, id_col: str, name_col: str, names: list[str]) -> list:
     res = supabase.table(table).select(id_col).in_(name_col, names).execute()
     return [row[id_col] for row in res.data]
@@ -65,7 +108,7 @@ async def get_artwork(filters: Annotated[Filter, Query()]):
         if filters.medium:
             q = q.in_("medium", filters.medium)
         if filters.origin:
-            q = q.in_("artist.origin", filters.origin)
+            q = q.in_("place_origin", filters.origin)
 
         q = q.gte("year_made", filters.year_min).lte("year_made", filters.year_max)
 
@@ -76,59 +119,15 @@ async def get_artwork(filters: Annotated[Filter, Query()]):
             content={"error": "Could not fetch artwork", "details": str(e)},
         )
 
-@app.get("/artwork/{id}")
+@app.get("/artwork/{artwork_id}")
 async def get_artwork_by_id(artwork_id: int):
     data = supabase.table("artwork").select("*").eq("artwork_id", artwork_id).limit(1).execute()
-    return data.data
-
-class FilterOptions(BaseModel):
-    artists: list[str]
-    galleries: list[str]
-    mediums: list[str]
-    origins: list[str]
-    year_min: int | None
-    year_max: int | None
-
-@app.get("/artwork/filter-options", response_model=FilterOptions)
-async def get_artwork_filters():
-    response = supabase.table("filter_options").select("filter_type, filter_value").execute()
-
-    agg = defaultdict(list)
-    for row in response.data:
-        agg[row["filter_type"]].append(row["filter_value"])
-
-    year_min = (
-        supabase.table("artwork")
-        .select("year_made")
-        .not_.is_("year_made", "null")
-        .order("year_made", desc=False)
-        .limit(1)
-        .execute()
-        .data
-    )
-    year_max = (
-        supabase.table("artwork")
-        .select("year_made")
-        .not_.is_("year_made", "null")
-        .order("year_made", desc=True)
-        .limit(1)
-        .execute()
-        .data
-    )
-
-    return FilterOptions(
-        artists=sorted(agg["artists"]),
-        galleries=sorted(agg["galleries"]),
-        mediums=sorted(agg["mediums"]),
-        origins=sorted(agg["place_origins"]),
-        year_min=int(year_min[0]["year_made"]) if year_min else None,
-        year_max=int(year_max[0]["year_made"]) if year_max else None,
-    )
+    return data.data[0]
 
 class ListingCreate(BaseModel):
     artwork_id: str
     seller_id: str
-    price: float = Field(gt=0, description="")
+    price: float = Field(gt=0, description="价格必须大于0")
 
 class PurchaseRequest(BaseModel):
     artwork_id: str
@@ -140,14 +139,14 @@ class PurchaseRequest(BaseModel):
 def get_active_listings(page: int = 1, page_size: int = 10):
     start = (page - 1) * page_size
     end = start + page_size - 1
-    
+
     response = supabase.table("listing") \
         .select("*, artwork(title, thumbnail, year_made, artist(artist_name))") \
         .is_("buyer_id", "null") \
         .order("listing_time", desc=True) \
         .range(start, end) \
         .execute()
-    
+
     results = []
     for row in response.data:
         art = row.get("artwork", {})
@@ -158,8 +157,8 @@ def get_active_listings(page: int = 1, page_size: int = 10):
             "seller_id": row["seller_id"],
             "price": row["price"],
             "listing_time": row["listing_time"],
-            "title": title,            
-            "artwork_title": title,    
+            "title": title,
+            "artwork_title": title,
             "thumbnail": art.get("thumbnail") if art else None,
             "year_made": art.get("year_made") if art else None,
             "artist_name": artist.get("artist_name") if artist else None,
@@ -220,7 +219,7 @@ def get_buyer_purchases(buyer_id: str):
         .eq("buyer_id", buyer_id) \
         .order("purchase_time", desc=True) \
         .execute()
-    
+
     results = []
     for row in response.data:
         art = row.get("artwork", {})
@@ -230,7 +229,7 @@ def get_buyer_purchases(buyer_id: str):
             "seller_id": row["seller_id"],
             "price": row["price"],
             "purchase_time": row["purchase_time"],
-            "title": title,            
+            "title": title,
             "artwork_title": title,
             "thumbnail": art.get("thumbnail") if art else None,
         })
@@ -241,15 +240,15 @@ def get_buyer_purchases(buyer_id: str):
 def get_seller_summary(seller_id: str):
     response = supabase.table("listing").select("price", "buyer_id").eq("seller_id", seller_id).execute()
     data = response.data
-    
+
     if not data:
         return {"seller_id": seller_id, "total_listings": 0, "total_sold": 0, "total_revenue": 0.0}
-    
+
     total_listings = len(data)
     sold_items = [item for item in data if item["buyer_id"] is not None]
     total_sold = len(sold_items)
     total_revenue = sum(float(item["price"]) for item in sold_items)
-    
+
     return {
         "seller_id": seller_id,
         "total_listings": total_listings,

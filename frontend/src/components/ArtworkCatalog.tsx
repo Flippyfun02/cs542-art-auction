@@ -30,11 +30,11 @@ export default function ArtworkCatalog({artwork, onArtworkSelect}: ArtworkCatalo
                     ) : (
                         <Box className="artwork-card-placeholder" aria-hidden="true">Artwork</Box>
                     )}
-                    <Stack className="artwork-card-copy" gap={4}>
-                        <Text fw={600} size="lg">{art.title}</Text>
-                        <Text c="dimmed" size="sm">{art.year_made || "Year unknown"}</Text>
-                        <Text size="sm" mt="xs" lineClamp={2}>{art.description}</Text>
-                    </Stack>
+                    {/*<Stack className="artwork-card-copy" gap={4}>*/}
+                    {/*    <Text fw={600} size="lg">{art.title}</Text>*/}
+                    {/*    <Text c="dimmed" size="sm">{art.year_made || "Year unknown"}</Text>*/}
+                    {/*    <Text size="sm" mt="xs" lineClamp={2}>{art.description}</Text>*/}
+                    {/*</Stack>*/}
                 </Card>
             ))}
         </SimpleGrid>

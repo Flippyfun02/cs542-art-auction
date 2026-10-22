@@ -1,16 +1,15 @@
 import '@mantine/core/styles.css';
 import "./App.css";
-import {Button, Center, Container, Loader, MantineProvider, Text} from "@mantine/core"
+import {Container, MantineProvider, Text} from "@mantine/core";
 import {useEffect, useState} from "react";
-import {getArtwork} from "./services/api.ts";
 import type {Artwork} from "./types.ts";
 import Homepage from "./components/Homepage.tsx";
-import ArtworkDetail from "./components/ArtworkDetail.tsx";
+import ArtworkDetailRoute from "./components/ArtworkDetail.tsx";
+import AppShellLayout from "./components/AppShellLayout.tsx";
+
+const user = {firstName: "Jane", lastName: "Doe", role: "Buyer"}; // TODO: replace with real user state
 
 export default function App() {
-    const [artwork, setArtwork] = useState<Artwork[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
     const [pathname, setPathname] = useState(window.location.pathname);
 
     useEffect(() => {
@@ -19,59 +18,35 @@ export default function App() {
         return () => window.removeEventListener("popstate", handlePopState);
     }, []);
 
-    useEffect(() => {
-        async function fetchArtwork() {
-            try {
-                setArtwork(await getArtwork());
-            } catch (fetchError) {
-                console.error("Failed to load artwork:", fetchError);
-                setError("Could not load artwork. Check that the backend is running and try again.");
-            } finally {
-                setLoading(false);
-            }
+    function navigate(path: string) {
+        if (path === window.location.pathname) return;
+        window.history.pushState({}, "", path);
+        setPathname(path);
+    }
+
+    const goHome = () => navigate("/");
+    const openArtwork = (item: Artwork) =>
+        navigate(`/artwork/${encodeURIComponent(item.artwork_id)}`);
+
+    function renderPage() {
+        const artworkId = pathname.match(/^\/artwork\/([^/]+)\/?$/)?.[1];
+        if (artworkId) {
+            return <ArtworkDetailRoute artworkId={decodeURIComponent(artworkId)} onBack={goHome} />;
         }
-
-        void fetchArtwork();
-    }, []);
-
-    function openArtwork(item: Artwork) {
-        const nextPath = `/artwork/${encodeURIComponent(item.artwork_id)}`;
-        window.history.pushState({}, "", nextPath);
-        setPathname(nextPath);
+        if (pathname === "/") return <Homepage onArtworkSelect={openArtwork} />;
+        return <Text role="alert">Page not found.</Text>;
     }
-
-    function goHome() {
-        window.history.pushState({}, "", "/");
-        setPathname("/");
-    }
-
-    const artworkId = pathname.match(/^\/artwork\/([^/]+)\/?$/)?.[1];
-    const selectedArtwork = artworkId
-        ? artwork.find(item => item.artwork_id === decodeURIComponent(artworkId))
-        : undefined;
 
     return (
         <MantineProvider>
-            <Container size="xl" py="xl">
-                {loading ? (
-                    <Center py="xl"><Loader aria-label="Loading artwork" /></Center>
-                ) : error ? (
-                    <Text role="alert" c="red">{error}</Text>
-                ) : artworkId ? (
-                    selectedArtwork ? (
-                        <ArtworkDetail artwork={selectedArtwork} onBack={goHome} />
-                    ) : (
-                        <Center>
-                            <Text role="alert">
-                                Artwork not found.{" "}
-                                <Button variant="subtle" onClick={goHome}>Return to gallery</Button>
-                            </Text>
-                        </Center>
-                    )
-                ) : (
-                    <Homepage artwork={artwork} onArtworkSelect={openArtwork} />
-                )}
-            </Container>
+            <AppShellLayout
+                pathname={pathname}
+                onNavigate={navigate}
+                user={user}
+                onLogout={() => console.log("logout")}
+            >
+                <Container size="xl" py="md">{renderPage()}</Container>
+            </AppShellLayout>
         </MantineProvider>
     );
 }

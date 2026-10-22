@@ -1,0 +1,122 @@
+import {ActionIcon, AppShell, Avatar, Box, Burger, Button, Divider, Group, NavLink, Text, Title} from "@mantine/core";
+import {useDisclosure} from "@mantine/hooks";
+import {IconLogout} from "@tabler/icons-react";
+import type {ReactNode} from "react";
+
+// TODO: move to types.ts and replace with whatever your auth layer returns
+export type UserProfile = {
+    firstName: string;
+    lastName: string;
+    role: string;
+};
+
+type AppShellLayoutProps = {
+    pathname: string;
+    onNavigate: (path: string) => void;
+    user: UserProfile | null; // null = not logged in / not loaded yet
+    onLogout: () => void;
+    children: ReactNode;
+};
+
+const NAV_ITEMS = [
+    {label: "Gallery", path: "/"},
+    {label: "Listings", path: "/listings"},
+    {label: "For You", path: "/for-you"},
+];
+
+export default function AppShellLayout({pathname, onNavigate, user, onLogout, children}: AppShellLayoutProps) {
+    const [opened, {toggle, close}] = useDisclosure();
+
+    function isActive(path: string) {
+        if (path === "/") return pathname === "/" || pathname.startsWith("/artwork/");
+        return pathname.startsWith(path);
+    }
+
+    const initials = user
+        ? `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase()
+        : "";
+
+    return (
+        <AppShell
+            header={{height: 72}}
+            navbar={{width: 260, breakpoint: "sm", collapsed: {desktop: true, mobile: !opened}}}
+            padding="md"
+        >
+            <AppShell.Header>
+                <Group h="100%" px="lg" wrap="nowrap" justify="space-between">
+                    {/* Left: brand + nav */}
+                    <Group wrap="nowrap" gap="xl">
+                        <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="md"
+                                aria-label="Toggle navigation"/>
+                        <Title order={2} style={{cursor: "pointer"}} onClick={() => onNavigate("/")}>
+                            The Art Auction
+                        </Title>
+                        <Group gap="xs" visibleFrom="sm">
+                            {NAV_ITEMS.map(item => (
+                                <Button
+                                    key={item.path}
+                                    size="md"
+                                    variant={isActive(item.path) ? "light" : "subtle"}
+                                    color={isActive(item.path) ? "blue" : "gray"}
+                                    aria-current={isActive(item.path) ? "page" : undefined}
+                                    onClick={() => onNavigate(item.path)}
+                                >
+                                    {item.label}
+                                </Button>
+                            ))}
+                        </Group>
+                    </Group>
+
+                    {/* Right: profile + logout */}
+                    {user && (
+                        <Group wrap="nowrap" gap="xl">
+                            <Group wrap="nowrap" gap="sm">
+                                <Avatar size={46} color="blue" radius="xl"
+                                        aria-label={`${user.firstName} ${user.lastName}`}>
+                                    {initials}
+                                </Avatar>
+                                <Box visibleFrom="sm">
+                                    <Text size="md" fw={600} lh={1.2}>{user.firstName} {user.lastName}</Text>
+                                    <Text size="sm" c="dimmed" lh={1.2}>{user.role}</Text>
+                                </Box>
+                            </Group>
+
+                            <Divider orientation="vertical" my="sm" visibleFrom="sm"/>
+
+                            <Button
+                                variant="default"
+                                size="md"
+                                visibleFrom="sm"
+                                leftSection={<IconLogout size={18}/>}
+                                onClick={onLogout}
+                            >
+                                Log out
+                            </Button>
+                            <ActionIcon variant="default" size="lg" hiddenFrom="sm" onClick={onLogout}
+                                        aria-label="Log out">
+                                <IconLogout size={20}/>
+                            </ActionIcon>
+                        </Group>
+                    )}
+                </Group>
+            </AppShell.Header>
+
+            {/* Mobile-only menu, opened by the burger */}
+            <AppShell.Navbar p="md">
+                {NAV_ITEMS.map(item => (
+                    <NavLink
+                        key={item.path}
+                        label={item.label}
+                        active={isActive(item.path)}
+                        onClick={() => {
+                            onNavigate(item.path);
+                            close();
+                        }}
+                    />
+                ))}
+            </AppShell.Navbar>
+
+            <AppShell.Main>{children}</AppShell.Main>
+        </AppShell>
+    );
+}

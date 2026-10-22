@@ -1,4 +1,6 @@
-import {Box, Button, Grid, Image, Paper, Stack, Text, Title} from "@mantine/core";
+import {useEffect, useState} from "react";
+import {Box, Button, Center, Grid, Image, Loader, Paper, Stack, Text, Title} from "@mantine/core";
+import {getArtworkById} from "../services/api.ts";
 import type {Artwork} from "../types.ts";
 
 type ArtworkDetailProps = {
@@ -6,7 +8,7 @@ type ArtworkDetailProps = {
     onBack: () => void;
 };
 
-export default function ArtworkDetail({artwork, onBack}: ArtworkDetailProps) {
+export function ArtworkDetail({artwork, onBack}: ArtworkDetailProps) {
     return (
         <Stack component="main" className="artwork-detail" gap={0}>
             <Button variant="subtle" onClick={onBack} mb="lg">
@@ -60,4 +62,45 @@ export default function ArtworkDetail({artwork, onBack}: ArtworkDetailProps) {
             </Grid>
         </Stack>
     );
+}
+
+type RouteProps = {artworkId: string; onBack: () => void};
+
+export default function ArtworkDetailRoute({artworkId, onBack}: RouteProps) {
+    const [artwork, setArtwork] = useState<Artwork | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        setLoading(true);
+        setError(null);
+
+        getArtworkById(artworkId, controller.signal)
+            .then(setArtwork)
+            .catch(err => {
+                if (controller.signal.aborted) return;
+                console.error(err);
+                setError("Could not load this artwork.");
+            })
+            .finally(() => {
+                if (!controller.signal.aborted) setLoading(false);
+            });
+
+        return () => controller.abort();
+    }, [artworkId]);
+
+    if (loading) return <Center py="xl"><Loader aria-label="Loading artwork" /></Center>;
+    if (error) return <Text role="alert" c="red">{error}</Text>;
+    if (!artwork) {
+        return (
+            <Center>
+                <Text role="alert">
+                    Artwork not found.{" "}
+                    <Button variant="subtle" onClick={onBack}>Return to gallery</Button>
+                </Text>
+            </Center>
+        );
+    }
+    return <ArtworkDetail artwork={artwork} onBack={onBack} />;
 }

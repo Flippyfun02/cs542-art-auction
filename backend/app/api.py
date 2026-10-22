@@ -1,4 +1,5 @@
 from collections import defaultdict
+from datetime import datetime
 
 from fastapi import FastAPI, Depends, HTTPException, status, Request, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,7 +9,6 @@ from pydantic import BaseModel, Field, model_validator
 from typing import Optional, Literal, Annotated
 import os
 from dotenv import load_dotenv
-
 
 load_dotenv()
 
@@ -111,9 +111,6 @@ async def get_artwork(filters: Annotated[Filter, Query()]):
             q = q.in_("place_origin", filters.origin)
 
         q = q.gte("year_made", filters.year_min).lte("year_made", filters.year_max)
-
-        # column, desc = SORTS[filters.sort]
-        # q = q.order(column, desc=desc)
 
         return q.execute().data
     except Exception as e:

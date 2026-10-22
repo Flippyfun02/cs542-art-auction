@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "node_modules/.bin/concurrently -n frontend,backend -c blue,green \"npm run dev --prefix frontend\" \"cd backend && uv run main.py\""
+  "dev": "npx concurrently -n frontend,backend -c blue,green \"npm run dev --prefix frontend\" \"cd backend && python -m uv run main.py\""
   },
   "repository": {
     "type": "git",

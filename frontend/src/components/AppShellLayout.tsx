@@ -57,7 +57,7 @@ export default function AppShellLayout({pathname, onNavigate, user, onLoginClick
                                     key={item.path}
                                     size="md"
                                     variant={isActive(item.path) ? "light" : "subtle"}
-                                    color={isActive(item.path) ? "blue" : "gray"}
+                                    // color={isActive(item.path) ? "oxblood" : "gray"}
                                     aria-current={isActive(item.path) ? "page" : undefined}
                                     onClick={() => onNavigate(item.path)}
                                 >
@@ -80,7 +80,7 @@ export default function AppShellLayout({pathname, onNavigate, user, onLoginClick
                                 aria-current={pathname === "/buyer/profile" ? "page" : undefined}
                             >
                             <Group wrap="nowrap" gap="sm">
-                                <Avatar size={46} color="blue" radius="xl"
+                                <Avatar size={46} color="oxblood" radius="xl"
                                         aria-label={`${user.firstName} ${user.lastName}`}>
                                     {initials}
                                 </Avatar>

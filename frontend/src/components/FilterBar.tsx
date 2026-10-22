@@ -29,11 +29,11 @@ export default function FilterBar({filters, setFilters}: FilterBarProps) {
 
     return (
         <Paper
-            bg="blue.0"
+            // bg="oxblood.0"
             p="md"
             radius="md"
             withBorder
-            style={{borderColor: "var(--mantine-color-blue-2)"}}
+            // style={{borderColor: "var(--mantine-color-oxblood-2)"}}
         >
             <Stack gap="sm">
                 {/* Tier 1 */}

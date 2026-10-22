@@ -1,10 +1,11 @@
 from collections import defaultdict
 
-from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi import FastAPI, Depends, HTTPException, status, Request, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from supabase import create_client, Client
-from pydantic import BaseModel
-from typing import Optional
+from pydantic import BaseModel, Field, model_validator
+from typing import Optional, Literal, Annotated
 import os
 from dotenv import load_dotenv
 
@@ -21,28 +22,66 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-class CalcRequest(BaseModel):
-    a: float
-    b: float
-    operation: str  # "add", "subtract", "multiply", "divide"
+# FastAPI's default error body is {"detail": ...}, but your api.ts reads "error"/"details"
+@app.exception_handler(HTTPException)
+async def http_exception_handler(exc: HTTPException):
+    return JSONResponse(status_code=exc.status_code, content={"error": exc.detail})
 
-class CalcResponse(BaseModel):
-    result: float
+def resolve_ids(table: str, id_col: str, name_col: str, names: list[str]) -> list:
+    res = supabase.table(table).select(id_col).in_(name_col, names).execute()
+    return [row[id_col] for row in res.data]
 
-@app.post("/calculate", response_model=CalcResponse)
-def calculate(req: CalcRequest):
-    if req.operation == "add":
-        return CalcResponse(result=req.a + req.b)
-    elif req.operation == "subtract":
-        return CalcResponse(result=req.a - req.b)
-    elif req.operation == "multiply":
-        return CalcResponse(result=req.a * req.b)
-    elif req.operation == "divide":
-        return CalcResponse(result=req.a / req.b)
+class Filter(BaseModel):
+    model_config = {"extra": "forbid"}  # unknown query params -> 422 instead of being silently ignored
+
+    @model_validator(mode="after")
+    def check_year_range(self):
+        if self.year_min > self.year_max:
+            raise ValueError("year_min must be <= year_max")
+        return self
+
+    name: str = ""
+    artist: list[str] = []
+    gallery: list[str] = []
+    medium: list[str] = []
+    origin: list[str] = []
+    year_min: int = Field(default=-3000)
+    year_max: int = Field(default=2015)
+    sort: Literal["title"] = "title"  # add your other sort options here
 
 @app.get("/artwork")
-async def get_artwork():
-    data = supabase.table("artwork").select("*").execute()
+async def get_artwork(filters: Annotated[Filter, Query()]):
+    try:
+        q = supabase.table("artwork").select("*")
+
+        if filters.name.strip():
+            q = q.ilike("title", f"%{filters.name.strip()}%")
+        if filters.artist:
+            artist_ids = resolve_ids("artist", "artist_id", "artist_name", filters.artist)
+            q = q.in_("artist_id", artist_ids)
+        if filters.gallery:
+            gallery_ids = resolve_ids("gallery", "gallery_id", "gallery_title", filters.gallery)
+            q = q.in_("gallery_id", gallery_ids)
+        if filters.medium:
+            q = q.in_("medium", filters.medium)
+        if filters.origin:
+            q = q.in_("artist.origin", filters.origin)
+
+        q = q.gte("year_made", filters.year_min).lte("year_made", filters.year_max)
+
+        # column, desc = SORTS[filters.sort]
+        # q = q.order(column, desc=desc)
+
+        return q.execute().data
+    except Exception as e:
+        return JSONResponse(
+            status_code=500,
+            content={"error": "Could not fetch artwork", "details": str(e)},
+        )
+
+@app.get("/artwork/<id>")
+async def get_artwork_by_id(artwork_id: int):
+    data = supabase.table("artwork").select("*").eq("artwork_id", artwork_id).limit(1).execute()
     return data.data
 
 class FilterOptions(BaseModel):

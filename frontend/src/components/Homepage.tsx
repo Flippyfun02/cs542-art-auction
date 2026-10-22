@@ -1,65 +1,50 @@
-import {Table, TextInput} from '@mantine/core';
-import {getArtwork} from "../services/api.ts";
-import {useEffect, useState} from "react";
+import {useState} from "react";
+import {LoadingOverlay, Box, Stack, Text, Title} from '@mantine/core';
+import {useDebouncedValue} from "@mantine/hooks";
 import type {Artwork, Filters} from "../types.ts";
 import FilterBar from "./FilterBar.tsx";
+import ArtworkCatalog from "./ArtworkCatalog.tsx";
+import {useArtwork} from "../hooks/useArtwork.ts";
 
-export default function Homepage() {
-    const [filters, setFilters] = useState<Filters>({
-        name: "",
-        artists: [],
-        galleries: [],
-        mediums: [],
-        origins: [],
-        yearMin: 0,
-        yearMax: 3000,
-        sort: "title",
-    });
-    const [artwork, setArtwork] = useState<Artwork[]>([]);
-    const [loading, setLoading] = useState(true);
+type HomepageProps = {
+    onArtworkSelect: (artwork: Artwork) => void;
+};
 
-    useEffect(() => {
-        async function fetchMyArtwork() {
-            try {
-                setLoading(true);
-                const data = await getArtwork();
-                setArtwork(data);
-            } catch (error) {
-                console.error("Failed to load artwork:", error);
-            } finally {
-                setLoading(false);
-            }
-        }
+const DEFAULT_FILTERS: Filters = {
+    name: "",
+    artists: [],
+    galleries: [],
+    mediums: [],
+    origins: [],
+    yearMin: -3000,
+    yearMax: 2015,
+    sort: "title",
+};
 
-        void fetchMyArtwork();
-    }, []);
-
-    console.log("artwork")
-    console.log(artwork ?? artwork[5])
+export default function Homepage({onArtworkSelect}: HomepageProps) {
+    const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
+    // The FilterBar stays responsive because it reads `filters`; only the fetch waits on the debounced copy
+    const [debouncedFilters] = useDebouncedValue(filters, 300);
+    const {artwork, loading, error} = useArtwork(debouncedFilters);
 
     return (
-        <>
-            <FilterBar filters={filters} setFilters={setFilters}/>
-            <Table>
-                <Table.Thead>
-                    <Table.Tr>
-                      <Table.Th>Title</Table.Th>
-                      <Table.Th>Artist</Table.Th>
-                      <Table.Th>Gallery</Table.Th>
-                      <Table.Th>Medium</Table.Th>
-                    </Table.Tr>
-              </Table.Thead>
-                <Table.Tbody>
-                    {artwork.map(art => (
-                        <Table.Tr key={art.artwork_id}>
-                            <Table.Td>{art.title}</Table.Td>
-                            <Table.Td>{art.artist_id}</Table.Td>
-                            <Table.Td>{art.gallery_id}</Table.Td>
-                            <Table.Td>{art.medium}</Table.Td>
-                        </Table.Tr>
-                    ))}
-                </Table.Tbody>
-            </Table>
-        </>
-    )
+        <Stack component="main" gap="xl">
+            <Stack component="header" className="gallery-header" gap="xs">
+                <Text className="eyebrow">THE ART AUCTION</Text>
+                <Title order={1}>Discover remarkable art</Title>
+                <Text c="dimmed">Explore the collection and select an artwork to learn more.</Text>
+            </Stack>
+
+            <FilterBar filters={filters} setFilters={setFilters} />
+
+            {error ? (
+                <Text role="alert" c="red">{error}</Text>
+            ) : (
+                <Box pos="relative" mih={200}>
+                    <LoadingOverlay visible={loading} aria-label="Loading artwork" />
+                    <ArtworkCatalog artwork={artwork} onArtworkSelect={onArtworkSelect} />
+                </Box>
+            )}
+        </Stack>
+    );
 }

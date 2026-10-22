@@ -1,4 +1,4 @@
-import type {Artwork, FilterOptions} from "../types.ts";
+import type {Artwork, FilterOptions, Filters} from "../types.ts";
 
 const PORT = "http://localhost:8000";
 
@@ -7,16 +7,43 @@ async function parseResponse<T>(response: Response, fallbackMessage: string): Pr
         const errorData = await response.json().catch(() => null);
         throw new Error(errorData?.details || errorData?.error || fallbackMessage);
     }
-
     return await response.json();
 }
 
-export async function getArtwork() {
-    const response = await fetch(`${PORT}/artwork`, {
+function buildArtworkParams(filters: Filters): URLSearchParams {
+    const params = new URLSearchParams();
+
+    const name = filters.name.trim();
+    if (name) params.set("name", name);
+
+    // Arrays become repeated keys: ?artist=1&artist=2
+    filters.artists.forEach(v => params.append("artist", String(v)));
+    filters.galleries.forEach(v => params.append("gallery", String(v)));
+    filters.mediums.forEach(v => params.append("medium", v));
+    filters.origins.forEach(v => params.append("origin", v));
+
+    params.set("year_min", String(filters.yearMin));
+    params.set("year_max", String(filters.yearMax));
+
+    params.set("sort", filters.sort);
+    return params;
+}
+
+export async function getArtwork(filters: Filters, signal?: AbortSignal) {
+    const response = await fetch(`${PORT}/artwork?${buildArtworkParams(filters)}`, {
         method: "GET",
         headers: {"Content-Type": "application/json"},
     });
     return parseResponse<Artwork[]>(response, "Could not fetch artwork")
+}
+
+export async function getArtworkById(id: number) {
+    const response = await fetch(`${PORT}/artwork`, {
+        method: "GET",
+        headers: {"Content-Type": "application/json"},
+    });
+    if (response.status === 404) return null;
+    return parseResponse<Artwork>(response, `Could not fetch artwork ${id}`)
 }
 
 export async function getFilterOptions() {

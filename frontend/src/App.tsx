@@ -7,6 +7,8 @@ import Homepage from "./components/Homepage.tsx";
 import ArtworkDetailRoute from "./components/ArtworkDetail.tsx";
 import AppShellLayout from "./components/AppShellLayout.tsx";
 
+const user = {firstName: "Jane", lastName: "Doe", role: "Buyer"}; // TODO: replace with real user state
+
 export default function App() {
     const [pathname, setPathname] = useState(window.location.pathname);
 
@@ -37,7 +39,12 @@ export default function App() {
 
     return (
         <MantineProvider>
-            <AppShellLayout pathname={pathname} onNavigate={navigate}>
+            <AppShellLayout
+                pathname={pathname}
+                onNavigate={navigate}
+                user={user}
+                onLogout={() => console.log("logout")}
+            >
                 <Container size="xl" py="md">{renderPage()}</Container>
             </AppShellLayout>
         </MantineProvider>

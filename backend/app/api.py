@@ -27,63 +27,6 @@ app.add_middleware(
 async def http_exception_handler(exc: HTTPException):
     return JSONResponse(status_code=exc.status_code, content={"error": exc.detail})
 
-def resolve_ids(table: str, id_col: str, name_col: str, names: list[str]) -> list:
-    res = supabase.table(table).select(id_col).in_(name_col, names).execute()
-    return [row[id_col] for row in res.data]
-
-class Filter(BaseModel):
-    model_config = {"extra": "forbid"}  # unknown query params -> 422 instead of being silently ignored
-
-    @model_validator(mode="after")
-    def check_year_range(self):
-        if self.year_min > self.year_max:
-            raise ValueError("year_min must be <= year_max")
-        return self
-
-    name: str = ""
-    artist: list[str] = []
-    gallery: list[str] = []
-    medium: list[str] = []
-    origin: list[str] = []
-    year_min: int = Field(default=-3000)
-    year_max: int = Field(default=2015)
-    sort: Literal["title"] = "title"  # add your other sort options here
-
-@app.get("/artwork")
-async def get_artwork(filters: Annotated[Filter, Query()]):
-    try:
-        q = supabase.table("artwork").select("*")
-
-        if filters.name.strip():
-            q = q.ilike("title", f"%{filters.name.strip()}%")
-        if filters.artist:
-            artist_ids = resolve_ids("artist", "artist_id", "artist_name", filters.artist)
-            q = q.in_("artist_id", artist_ids)
-        if filters.gallery:
-            gallery_ids = resolve_ids("gallery", "gallery_id", "gallery_title", filters.gallery)
-            q = q.in_("gallery_id", gallery_ids)
-        if filters.medium:
-            q = q.in_("medium", filters.medium)
-        if filters.origin:
-            q = q.in_("artist.origin", filters.origin)
-
-        q = q.gte("year_made", filters.year_min).lte("year_made", filters.year_max)
-
-        # column, desc = SORTS[filters.sort]
-        # q = q.order(column, desc=desc)
-
-        return q.execute().data
-    except Exception as e:
-        return JSONResponse(
-            status_code=500,
-            content={"error": "Could not fetch artwork", "details": str(e)},
-        )
-
-@app.get("/artwork/<id>")
-async def get_artwork_by_id(artwork_id: int):
-    data = supabase.table("artwork").select("*").eq("artwork_id", artwork_id).limit(1).execute()
-    return data.data
-
 class FilterOptions(BaseModel):
     artists: list[str]
     galleries: list[str]
@@ -126,6 +69,63 @@ async def get_artwork_filters():
         year_min=int(year_min[0]["year_made"]) if year_min else None,
         year_max=int(year_max[0]["year_made"]) if year_max else None,
     )
+
+def resolve_ids(table: str, id_col: str, name_col: str, names: list[str]) -> list:
+    res = supabase.table(table).select(id_col).in_(name_col, names).execute()
+    return [row[id_col] for row in res.data]
+
+class Filter(BaseModel):
+    model_config = {"extra": "forbid"}  # unknown query params -> 422 instead of being silently ignored
+
+    @model_validator(mode="after")
+    def check_year_range(self):
+        if self.year_min > self.year_max:
+            raise ValueError("year_min must be <= year_max")
+        return self
+
+    name: str = ""
+    artist: list[str] = []
+    gallery: list[str] = []
+    medium: list[str] = []
+    origin: list[str] = []
+    year_min: int = Field(default=-3000)
+    year_max: int = Field(default=2015)
+    sort: Literal["title"] = "title"  # add your other sort options here
+
+@app.get("/artwork")
+async def get_artwork(filters: Annotated[Filter, Query()]):
+    try:
+        q = supabase.table("artwork").select("*")
+
+        if filters.name.strip():
+            q = q.ilike("title", f"%{filters.name.strip()}%")
+        if filters.artist:
+            artist_ids = resolve_ids("artist", "artist_id", "artist_name", filters.artist)
+            q = q.in_("artist_id", artist_ids)
+        if filters.gallery:
+            gallery_ids = resolve_ids("gallery", "gallery_id", "gallery_title", filters.gallery)
+            q = q.in_("gallery_id", gallery_ids)
+        if filters.medium:
+            q = q.in_("medium", filters.medium)
+        if filters.origin:
+            q = q.in_("place_origin", filters.origin)
+
+        q = q.gte("year_made", filters.year_min).lte("year_made", filters.year_max)
+
+        # column, desc = SORTS[filters.sort]
+        # q = q.order(column, desc=desc)
+
+        return q.execute().data
+    except Exception as e:
+        return JSONResponse(
+            status_code=500,
+            content={"error": "Could not fetch artwork", "details": str(e)},
+        )
+
+@app.get("/artwork/{artwork_id}")
+async def get_artwork_by_id(artwork_id: int):
+    data = supabase.table("artwork").select("*").eq("artwork_id", artwork_id).limit(1).execute()
+    return data.data[0]
 
 class ListingCreate(BaseModel):
     artwork_id: str

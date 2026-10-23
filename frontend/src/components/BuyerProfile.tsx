@@ -64,7 +64,7 @@ export default function BuyerProfile({profile, onSave, onBrowse}: Props) {
                 <Grid.Col span={{base: 12, md: 4}}>
                     <Paper withBorder radius="lg" p="xl" className="profile-summary">
                         <Stack align="center" gap="md">
-                            <Avatar size={88} color="blue" radius="xl">{profile.firstName.charAt(0)}{profile.lastName.charAt(0)}</Avatar>
+                            <Avatar size={88} color="plum" radius="xl">{profile.firstName.charAt(0)}{profile.lastName.charAt(0)}</Avatar>
                             <div className="profile-name">
                                 <Title order={2}>{profile.firstName} {profile.lastName}</Title>
                                 <Badge variant="light" mt="sm">Buyer</Badge>

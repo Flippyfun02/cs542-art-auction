@@ -9,15 +9,15 @@ import AppShellLayout from "./components/AppShellLayout.tsx";
 import Login from "./components/Login.tsx";
 import '@fontsource-variable/fraunces';
 import '@fontsource-variable/inter';
-import '@mantine/core/styles.css';
-import "./App.css";
-import {theme, cssVariablesResolver} from "./theme.ts";
+import {cssVariablesResolver, theme} from "./theme.ts";
 import BuyerProfile from "./components/BuyerProfile.tsx";
+import {useBuyerProfile} from "./hooks/useBuyerProfile.ts";
 
 export default function App() {
     // user is null when browsing as a guest
     const [user, setUser] = useState<any>(null);
     const [pathname, setPathname] = useState(window.location.pathname);
+    const {profile, saveProfile} = useBuyerProfile();
 
     useEffect(() => {
         const handlePopState = () => setPathname(window.location.pathname);

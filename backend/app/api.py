@@ -1,6 +1,6 @@
 from collections import defaultdict
 from datetime import datetime
-
+import uuid
 from fastapi import FastAPI, Depends, HTTPException, status, Request, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -255,3 +255,141 @@ def get_seller_summary(seller_id: str):
         "total_sold": total_sold,
         "total_revenue": total_revenue
     }
+
+class LoginRequest(BaseModel):
+    email: str
+
+
+class SignupRequest(BaseModel):
+    firstName: str
+    lastName: str
+    email: str
+    budget: float = 5000.0
+    password: Optional[str] = None
+    favorite_artist_id: Optional[str] = None
+    favorite_gallery_id: Optional[str] = None
+
+
+@app.post("/auth/login")
+def login(data: LoginRequest):
+    email = data.email.strip().lower()
+
+    # Check Buyer table
+    buyer_res = (
+        supabase.table("buyer")
+        .select("*")
+        .eq("email", email)
+        .execute()
+    )
+
+    if buyer_res.data:
+        user = buyer_res.data[0]
+        return {
+            "role": "Buyer",
+            "user_id": user["user_id"],
+            "firstName": user.get("first_name") or user.get("firstName"),
+            "lastName": user.get("last_name") or user.get("lastName"),
+            "email": user["email"]
+        }
+
+    # Check Seller table
+    seller_res = (
+        supabase.table("seller")
+        .select("*")
+        .eq("email", email)
+        .execute()
+    )
+
+    if seller_res.data:
+        user = seller_res.data[0]
+        return {
+            "role": "Seller",
+            "user_id": user["user_id"],
+            "firstName": user.get("first_name") or user.get("firstName"),
+            "lastName": user.get("last_name") or user.get("lastName"),
+            "email": user["email"]
+        }
+
+    raise HTTPException(
+        status_code=404,
+        detail="No buyer or seller found with this email."
+    )
+
+
+@app.post("/auth/signup")
+def signup(data: SignupRequest):
+    email = data.email.strip().lower()
+
+    # Check whether a buyer account already exists
+    existing = (
+        supabase.table("buyer")
+        .select("*")
+        .eq("email", email)
+        .execute()
+    )
+    existing = (
+            supabase.table("seller")
+            .select("*")
+            .eq("email", email)
+            .execute()
+        )
+    
+    if existing.data:
+        raise HTTPException(
+            status_code=400,
+            detail="An account with this email already exists."
+        )
+
+    # Create the new buyer
+    new_buyer = {
+        "user_id": str(uuid.uuid4()),
+        "first_name": data.firstName,
+        "last_name": data.lastName,
+        "email": email,
+        "budget": data.budget
+    }
+
+    res = supabase.table("buyer").insert(new_buyer).execute()
+
+    if not res.data:
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to create buyer account."
+        )
+
+    created = res.data[0]
+
+    # Save favorite artist preference if selected
+    if data.favorite_artist_id:
+        supabase.table("buyer_follows_artist").insert({
+            "buyer_id": created["user_id"],
+            "artist_id": data.favorite_artist_id
+        }).execute()
+
+    # Save favorite gallery preference if selected
+    if data.favorite_gallery_id:
+        supabase.table("buyer_favorites_gallery").insert({
+            "buyer_id": created["user_id"],
+            "gallery_id": data.favorite_gallery_id
+        }).execute()
+
+    return {
+        "role": "Buyer",
+        "user_id": created["user_id"],
+        "firstName": created.get("first_name") or data.firstName,
+        "lastName": created.get("last_name") or data.lastName,
+        "email": created["email"],
+        "budget": created.get("budget", 5000.0)
+    }
+
+
+@app.get("/artists")
+def get_artists():
+    res = supabase.table("artist").select("*").execute()
+    return res.data
+
+
+@app.get("/galleries")
+def get_galleries():
+    res = supabase.table("gallery").select("*").execute()
+    return res.data

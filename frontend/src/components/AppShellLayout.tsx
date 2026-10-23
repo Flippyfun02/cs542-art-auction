@@ -49,7 +49,7 @@ export default function AppShellLayout({pathname, onNavigate, user, onLoginClick
                         <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="md"
                                 aria-label="Toggle navigation"/>
                         <Title order={2} style={{cursor: "pointer"}} onClick={() => onNavigate("/")}>
-                            The Art Auction
+                            The Art Institute of Chicago
                         </Title>
                         <Group gap="xs" visibleFrom="sm">
                             {NAV_ITEMS.map(item => (

@@ -1,4 +1,4 @@
-import {Badge, Box, Button, Group, Stack, Text, Title} from "@mantine/core";
+import {Badge, Box, Button, Group, Stack, Text, Title, Grid} from "@mantine/core";
 import type {Artwork} from "../types.ts";
 import ArtworkImage from "./ArtworkImage.tsx";
 
@@ -6,26 +6,43 @@ type ArtworkDetailProps = {artwork: Artwork; onBack: () => void};
 
 export default function ArtworkDetail({artwork, onBack}: ArtworkDetailProps) {
     return (
-        <Stack gap="md">
+        <Stack gap="xl">
             <Button variant="subtle" onClick={onBack} style={{alignSelf: "flex-start"}}>
                 ← Back to gallery
             </Button>
-            <Title order={1}>{artwork.title}</Title>
-            <Box maw={720}>
-                <ArtworkImage
-                    thumbnail={artwork.thumbnail}
-                    title={artwork.title}
-                    height={480}
-                    className="artwork-detail-image"
-                    placeholderClassName="artwork-detail-image-placeholder"
-                />
-            </Box>
-            <Group gap="xs">
-                {artwork.medium && <Badge>{artwork.medium}</Badge>}
-                {artwork.place_origin && <Badge variant="outline">{artwork.place_origin}</Badge>}
-            </Group>
-            <Text c="dimmed">{artwork.year_made || "Year unknown"}</Text>
-            <Text size="sm">{artwork.dimensions}</Text>
+
+            {/* justify="space-between" pushes the columns to the far left and right edges */}
+            <Grid justify="space-between" align="flex-start">
+                
+                {/* Text Column with Stack for uniform spacing */}
+                <Grid.Col span={{ base: 12, md: 6 }}>
+                    <Stack gap="md">
+                        <Box maw={720}>
+                            <Title order={1}>{artwork.title}</Title>
+                        </Box>
+
+                        <Group gap="md">
+                            {artwork.medium && <Badge>{artwork.medium}</Badge>}
+                            {artwork.place_origin && <Badge variant="outline">{artwork.place_origin}</Badge>}
+                        </Group>
+
+                        <Text c="dimmed">{artwork.year_made || "Year unknown"}</Text>
+
+                        <Text size="sm">{artwork.dimensions}</Text>
+                    </Stack>
+                </Grid.Col>
+
+                {/* Image Column moved to the right with padding */}
+                <Grid.Col span={{ base: 12, md: 5 }} p="md" style={{ display: "flex", justifyContent: "flex-end" }}>
+                    <ArtworkImage
+                        thumbnail={artwork.thumbnail}
+                        title={artwork.title}
+                        height={480}
+                        className="artwork-detail-image"
+                        placeholderClassName="artwork-detail-image-placeholder"
+                    />
+                </Grid.Col>
+            </Grid>
         </Stack>
     );
 }

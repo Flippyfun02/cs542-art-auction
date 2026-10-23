@@ -19,7 +19,7 @@ type AppShellLayoutProps = {
 };
 
 const NAV_ITEMS = [
-    {label: "Gallery", path: "/"},
+    {label: "Collection", path: "/"},
     {label: "Listings", path: "/listings"},
     {label: "For You", path: "/for-you"},
 ];

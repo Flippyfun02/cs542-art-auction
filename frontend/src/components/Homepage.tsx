@@ -31,7 +31,9 @@ export default function Homepage({onArtworkSelect}: HomepageProps) {
         <Stack component="main" gap="xl">
             <Stack component="header" className="gallery-header" gap="xs">
                 <Text className="eyebrow">ART COLLECTION</Text>
-                <Title order={1}>Discover remarkable art</Title>
+                <Title order={1}>Stories full of purpose.</Title>
+                {/* every room deserves a story */}
+                {/* stories handpicked for you */}
                 <Text c="dimmed">Explore the collection and select an artwork to learn more.</Text>
             </Stack>
 

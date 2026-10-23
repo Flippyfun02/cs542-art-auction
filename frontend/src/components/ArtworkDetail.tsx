@@ -1,14 +1,15 @@
 import {Badge, Box, Button, Group, Stack, Text, Title, Grid} from "@mantine/core";
 import type {Artwork} from "../types.ts";
 import ArtworkImage from "./ArtworkImage.tsx";
+import { IconArrowNarrowLeft } from '@tabler/icons-react'
 
 type ArtworkDetailProps = {artwork: Artwork; onBack: () => void};
 
 export default function ArtworkDetail({artwork, onBack}: ArtworkDetailProps) {
     return (
         <Stack gap="xl">
-            <Button variant="subtle" onClick={onBack} style={{alignSelf: "flex-start"}}>
-                ← Back to gallery
+            <Button variant="subtle" onClick={onBack} style={{alignSelf: "flex-start"}} leftSection={<IconArrowNarrowLeft stroke={1}/>}>
+                Back to Collection
             </Button>
 
             {/* justify="space-between" pushes the columns to the far left and right edges */}

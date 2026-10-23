@@ -22,13 +22,13 @@ export default function ArtworkDetail({artwork, onBack}: ArtworkDetailProps) {
                         </Box>
 
                         <Group gap="md">
-                            {artwork.medium && <Badge>{artwork.medium}</Badge>}
-                            {artwork.place_origin && <Badge variant="outline">{artwork.place_origin}</Badge>}
+                            {artwork.medium && <Badge size = "xl">{artwork.medium}</Badge>}
+                            {artwork.place_origin && <Badge variant="outline" size="xl">{artwork.place_origin}</Badge>}
                         </Group>
 
-                        <Text c="dimmed">{artwork.year_made || "Year unknown"}</Text>
+                        <Text c="dimmed" size="xl">Year Made: {artwork.year_made || "Year unknown"}</Text>
 
-                        <Text size="sm">{artwork.dimensions}</Text>
+                        <Text size="sm"size ="lg">{artwork.dimensions}</Text>
                     </Stack>
                 </Grid.Col>
 

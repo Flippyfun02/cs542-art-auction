@@ -24,7 +24,7 @@ app.add_middleware(
 
 # FastAPI's default error body is {"detail": ...}, but your api.ts reads "error"/"details"
 @app.exception_handler(HTTPException)
-async def http_exception_handler(exc: HTTPException):
+async def http_exception_handler(request: Request, exc: HTTPException):
     return JSONResponse(status_code=exc.status_code, content={"error": exc.detail})
 
 class FilterOptions(BaseModel):
@@ -273,7 +273,6 @@ class SignupRequest(BaseModel):
 @app.post("/auth/login")
 def login(data: LoginRequest):
     email = data.email.strip().lower()
-
     # Check Buyer table
     buyer_res = (
         supabase.table("buyer")

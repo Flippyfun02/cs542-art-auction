@@ -84,7 +84,7 @@ export default function Login({onLoginSuccess}: AuthProps) {
 
             if (!response.ok) {
                 const errData = await response.json();
-                throw new Error(errData.detail || "Authentication failed");
+                throw new Error(errData.detail || "Account under that email was not found. Please check your email or sign up for a new account.");
             }
 
             const userData: User = await response.json();

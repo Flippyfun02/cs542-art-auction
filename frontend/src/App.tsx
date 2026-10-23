@@ -4,7 +4,7 @@ import {Container, MantineProvider, Text} from "@mantine/core";
 import {useEffect, useState} from "react";
 import type {Artwork} from "./types.ts";
 import Homepage from "./components/Homepage.tsx";
-import ArtworkDetailRoute from "./components/ArtworkDetail.tsx";
+import ArtworkDetailRoute from "./components/ArtworkDetailRoute.tsx";
 import AppShellLayout from "./components/AppShellLayout.tsx";
 import Login from "./components/Login.tsx";
 
@@ -39,8 +39,6 @@ export default function App() {
                 <ArtworkDetailRoute 
                     artworkId={decodeURIComponent(artworkId)} 
                     onBack={goHome} 
-                    user={user}
-                    onRequireLogin={() => navigate("/login")}
                 />
             );
         }

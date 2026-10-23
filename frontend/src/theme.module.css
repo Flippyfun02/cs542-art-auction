@@ -1,0 +1,88 @@
+/* Buttons (colors for filled variant are set in theme.ts vars) */
+.button {
+  letter-spacing: 0.01em;
+  transition: background-color 120ms ease, border-color 120ms ease,
+    transform 120ms ease;
+
+
+  &:active:not(:disabled):not([data-disabled]) {
+    transform: translateY(1px);
+  }
+}
+
+/* Rounded white fields */
+.input {
+  background-color: #fff;
+  border: 1px solid var(--mantine-color-ink-2);
+  font-size: var(--mantine-font-size-md);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+
+  &::placeholder {
+    color: var(--mantine-color-ink-4);
+  }
+
+  &:hover {
+    border-color: var(--mantine-color-ink-4);
+  }
+
+  &:focus,
+  &:focus-within {
+    border-color: var(--mantine-color-plum-6);
+    box-shadow: 0 0 0 3px var(--mantine-color-plum-1);
+  }
+}
+
+.inputSection {
+  color: var(--mantine-color-ink-5);
+}
+
+.fieldLabel {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  color: var(--mantine-color-ink-6);
+  margin-bottom: 4px;
+}
+
+.option {
+  border-radius: var(--mantine-radius-sm);
+
+  &[data-combobox-selected] {
+    background-color: var(--mantine-color-plum-0);
+    color: var(--mantine-color-ink-9);
+  }
+}
+
+.dropdown {
+  border: 1px solid var(--mantine-color-ink-2);
+  background-color: #fff;
+  padding: var(--mantine-spacing-xs);
+}
+
+/* The mat: white mount, soft frame, lifts on hover */
+.card {
+  background-color: #fff;
+  border-color: var(--mantine-color-ink-2);
+  transition: transform 160ms ease, border-color 160ms ease,
+    box-shadow 160ms ease;
+
+  &:hover {
+    transform: translateY(-3px);
+    border-color: var(--mantine-color-ink-3);
+    box-shadow: var(--mantine-shadow-md);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
+  }
+}
+
+/* Active filter chips */
+.pill {
+  background-color: var(--mantine-color-ink-1);
+  color: var(--mantine-color-ink-9);
+  font-weight: 500;
+}

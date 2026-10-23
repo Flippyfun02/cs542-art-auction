@@ -7,11 +7,17 @@ import Homepage from "./components/Homepage.tsx";
 import ArtworkDetailRoute from "./components/ArtworkDetailRoute.tsx";
 import AppShellLayout from "./components/AppShellLayout.tsx";
 import Login from "./components/Login.tsx";
+import '@fontsource-variable/fraunces';
+import '@fontsource-variable/inter';
+import {cssVariablesResolver, theme} from "./theme.ts";
+import BuyerProfile from "./components/BuyerProfile.tsx";
+import {useBuyerProfile} from "./hooks/useBuyerProfile.ts";
 
 export default function App() {
     // user is null when browsing as a guest
     const [user, setUser] = useState<any>(null);
     const [pathname, setPathname] = useState(window.location.pathname);
+    const {profile, saveProfile} = useBuyerProfile();
 
     useEffect(() => {
         const handlePopState = () => setPathname(window.location.pathname);
@@ -36,20 +42,20 @@ export default function App() {
         const artworkId = pathname.match(/^\/artwork\/([^/]+)\/?$/)?.[1];
         if (artworkId) {
             return (
-                <ArtworkDetailRoute 
-                    artworkId={decodeURIComponent(artworkId)} 
-                    onBack={goHome} 
+                <ArtworkDetailRoute
+                    artworkId={decodeURIComponent(artworkId)}
+                    onBack={goHome}
                 />
             );
         }
         if (pathname === "/") return <Homepage onArtworkSelect={openArtwork} />;
         if (pathname === "/login") {
             return (
-                <Login 
+                <Login
                     onLoginSuccess={(userData) => {
                         setUser(userData);
                         goHome();
-                    }} 
+                    }}
                 />
             );
         }
@@ -57,7 +63,7 @@ export default function App() {
     }
 
     return (
-        <MantineProvider>
+        <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} defaultColorScheme="light">
             <AppShellLayout
                 pathname={pathname}
                 onNavigate={navigate}

@@ -19,7 +19,7 @@ type AppShellLayoutProps = {
 };
 
 const NAV_ITEMS = [
-    {label: "Gallery", path: "/"},
+    {label: "Collection", path: "/"},
     {label: "Listings", path: "/listings"},
     {label: "For You", path: "/for-you"},
 ];
@@ -49,7 +49,7 @@ export default function AppShellLayout({pathname, onNavigate, user, onLoginClick
                         <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="md"
                                 aria-label="Toggle navigation"/>
                         <Title order={2} style={{cursor: "pointer"}} onClick={() => onNavigate("/")}>
-                            The Art Auction
+                            The Art Institute of Chicago
                         </Title>
                         <Group gap="xs" visibleFrom="sm">
                             {NAV_ITEMS.map(item => (
@@ -57,7 +57,7 @@ export default function AppShellLayout({pathname, onNavigate, user, onLoginClick
                                     key={item.path}
                                     size="md"
                                     variant={isActive(item.path) ? "light" : "subtle"}
-                                    color={isActive(item.path) ? "blue" : "gray"}
+                                    // color={isActive(item.path) ? "oxblood" : "gray"}
                                     aria-current={isActive(item.path) ? "page" : undefined}
                                     onClick={() => onNavigate(item.path)}
                                 >
@@ -80,7 +80,7 @@ export default function AppShellLayout({pathname, onNavigate, user, onLoginClick
                                 aria-current={pathname === "/buyer/profile" ? "page" : undefined}
                             >
                             <Group wrap="nowrap" gap="sm">
-                                <Avatar size={46} color="blue" radius="xl"
+                                <Avatar size={46} color="oxblood" radius="xl"
                                         aria-label={`${user.firstName} ${user.lastName}`}>
                                     {initials}
                                 </Avatar>

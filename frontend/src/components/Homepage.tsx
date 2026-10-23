@@ -30,7 +30,7 @@ export default function Homepage({onArtworkSelect}: HomepageProps) {
     return (
         <Stack component="main" gap="xl">
             <Stack component="header" className="gallery-header" gap="xs">
-                <Text className="eyebrow">THE ART AUCTION</Text>
+                <Text className="eyebrow">ART COLLECTION</Text>
                 <Title order={1}>Discover remarkable art</Title>
                 <Text c="dimmed">Explore the collection and select an artwork to learn more.</Text>
             </Stack>

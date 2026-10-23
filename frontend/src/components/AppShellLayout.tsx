@@ -1,9 +1,8 @@
 import {ActionIcon, AppShell, Avatar, Box, Burger, Button, Divider, Group, NavLink, Text, Title} from "@mantine/core";
 import {useDisclosure} from "@mantine/hooks";
-import {IconLogout} from "@tabler/icons-react";
+import {IconLogout, IconLogin} from "@tabler/icons-react";
 import type {ReactNode} from "react";
 
-// TODO: move to types.ts and replace with whatever your auth layer returns
 export type UserProfile = {
     firstName: string;
     lastName: string;
@@ -13,7 +12,8 @@ export type UserProfile = {
 type AppShellLayoutProps = {
     pathname: string;
     onNavigate: (path: string) => void;
-    user: UserProfile | null; // null = not logged in / not loaded yet
+    user: UserProfile | null; // null = not logged in / guest
+    onLoginClick?: () => void;
     onLogout: () => void;
     children: ReactNode;
 };
@@ -24,7 +24,7 @@ const NAV_ITEMS = [
     {label: "For You", path: "/for-you"},
 ];
 
-export default function AppShellLayout({pathname, onNavigate, user, onLogout, children}: AppShellLayoutProps) {
+export default function AppShellLayout({pathname, onNavigate, user, onLoginClick, onLogout, children}: AppShellLayoutProps) {
     const [opened, {toggle, close}] = useDisclosure();
 
     function isActive(path: string) {
@@ -67,8 +67,8 @@ export default function AppShellLayout({pathname, onNavigate, user, onLogout, ch
                         </Group>
                     </Group>
 
-                    {/* Right: profile + logout */}
-                    {user && (
+                    {/* Right: profile + logout OR sign in button */}
+                    {user ? (
                         <Group wrap="nowrap" gap="xl">
                             <Button
                                 variant="subtle"
@@ -107,6 +107,15 @@ export default function AppShellLayout({pathname, onNavigate, user, onLogout, ch
                                 <IconLogout size={20}/>
                             </ActionIcon>
                         </Group>
+                    ) : (
+                        <Button
+                            variant="filled"
+                            size="md"
+                            leftSection={<IconLogin size={18}/>}
+                            onClick={onLoginClick}
+                        >
+                            Sign In
+                        </Button>
                     )}
                 </Group>
             </AppShell.Header>
@@ -125,6 +134,15 @@ export default function AppShellLayout({pathname, onNavigate, user, onLogout, ch
                         }}
                     />
                 ))}
+                {!user && (
+                    <NavLink
+                        label="Sign In"
+                        onClick={() => {
+                            if (onLoginClick) onLoginClick();
+                            close();
+                        }}
+                    />
+                )}
             </AppShell.Navbar>
 
             <AppShell.Main>{children}</AppShell.Main>

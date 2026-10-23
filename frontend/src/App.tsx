@@ -4,14 +4,13 @@ import {Container, MantineProvider, Text} from "@mantine/core";
 import {useEffect, useState} from "react";
 import type {Artwork} from "./types.ts";
 import Homepage from "./components/Homepage.tsx";
-import ArtworkDetailRoute from "./components/ArtworkDetailRoute.tsx";
+import ArtworkDetailRoute from "./components/ArtworkDetail.tsx";
 import AppShellLayout from "./components/AppShellLayout.tsx";
-import '@fontsource-variable/fraunces';
-import '@fontsource-variable/inter';
-
-const user = {firstName: "Jane", lastName: "Doe", role: "Buyer"}; // TODO: replace with real user state
+import Login from "./components/Login.tsx";
 
 export default function App() {
+    // user is null when browsing as a guest
+    const [user, setUser] = useState<any>(null);
     const [pathname, setPathname] = useState(window.location.pathname);
 
     useEffect(() => {
@@ -33,9 +32,26 @@ export default function App() {
     function renderPage() {
         const artworkId = pathname.match(/^\/artwork\/([^/]+)\/?$/)?.[1];
         if (artworkId) {
-            return <ArtworkDetailRoute artworkId={decodeURIComponent(artworkId)} onBack={goHome} />;
+            return (
+                <ArtworkDetailRoute 
+                    artworkId={decodeURIComponent(artworkId)} 
+                    onBack={goHome} 
+                    user={user}
+                    onRequireLogin={() => navigate("/login")}
+                />
+            );
         }
         if (pathname === "/") return <Homepage onArtworkSelect={openArtwork} />;
+        if (pathname === "/login") {
+            return (
+                <Login 
+                    onLoginSuccess={(userData) => {
+                        setUser(userData);
+                        goHome();
+                    }} 
+                />
+            );
+        }
         return <Text role="alert">Page not found.</Text>;
     }
 
@@ -45,7 +61,8 @@ export default function App() {
                 pathname={pathname}
                 onNavigate={navigate}
                 user={user}
-                onLogout={() => console.log("logout")}
+                onLoginClick={() => navigate("/login")}
+                onLogout={() => setUser(null)}
             >
                 <Container size="xl" py="md">{renderPage()}</Container>
             </AppShellLayout>

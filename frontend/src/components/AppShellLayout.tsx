@@ -70,6 +70,15 @@ export default function AppShellLayout({pathname, onNavigate, user, onLogout, ch
                     {/* Right: profile + logout */}
                     {user && (
                         <Group wrap="nowrap" gap="xl">
+                            <Button
+                                variant="subtle"
+                                color="gray"
+                                h="auto"
+                                p="xs"
+                                onClick={() => onNavigate("/buyer/profile")}
+                                aria-label="Open buyer profile"
+                                aria-current={pathname === "/buyer/profile" ? "page" : undefined}
+                            >
                             <Group wrap="nowrap" gap="sm">
                                 <Avatar size={46} color="blue" radius="xl"
                                         aria-label={`${user.firstName} ${user.lastName}`}>
@@ -80,6 +89,7 @@ export default function AppShellLayout({pathname, onNavigate, user, onLogout, ch
                                     <Text size="sm" c="dimmed" lh={1.2}>{user.role}</Text>
                                 </Box>
                             </Group>
+                            </Button>
 
                             <Divider orientation="vertical" my="sm" visibleFrom="sm"/>
 
@@ -103,6 +113,7 @@ export default function AppShellLayout({pathname, onNavigate, user, onLogout, ch
 
             {/* Mobile-only menu, opened by the burger */}
             <AppShell.Navbar p="md">
+                <NavLink label="Buyer profile" active={pathname === "/buyer/profile"} onClick={() => {onNavigate("/buyer/profile"); close();}} />
                 {NAV_ITEMS.map(item => (
                     <NavLink
                         key={item.path}

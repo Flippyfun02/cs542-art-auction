@@ -6,12 +6,14 @@ import type {Artwork} from "./types.ts";
 import Homepage from "./components/Homepage.tsx";
 import ArtworkDetailRoute from "./components/ArtworkDetailRoute.tsx";
 import AppShellLayout from "./components/AppShellLayout.tsx";
+import BuyerProfile from "./components/BuyerProfile.tsx";
+import {useBuyerProfile} from "./hooks/useBuyerProfile.ts";
 import '@fontsource-variable/fraunces';
 import '@fontsource-variable/inter';
 
-const user = {firstName: "Jane", lastName: "Doe", role: "Buyer"}; // TODO: replace with real user state
-
 export default function App() {
+    const {profile, saveProfile} = useBuyerProfile();
+    const user = {...profile, role: "Buyer"};
     const [pathname, setPathname] = useState(window.location.pathname);
 
     useEffect(() => {
@@ -31,6 +33,9 @@ export default function App() {
         navigate(`/artwork/${encodeURIComponent(item.artwork_id)}`);
 
     function renderPage() {
+        if (pathname === "/buyer/profile") {
+            return <BuyerProfile profile={profile} onSave={saveProfile} onBrowse={goHome} />;
+        }
         const artworkId = pathname.match(/^\/artwork\/([^/]+)\/?$/)?.[1];
         if (artworkId) {
             return <ArtworkDetailRoute artworkId={decodeURIComponent(artworkId)} onBack={goHome} />;

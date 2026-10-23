@@ -31,6 +31,7 @@ function buildArtworkParams(filters: Filters): URLSearchParams {
 
 export async function getArtwork(filters: Filters, signal?: AbortSignal) {
     const response = await fetch(`${PORT}/artwork?${buildArtworkParams(filters)}`, {
+        signal,
         method: "GET",
         headers: {"Content-Type": "application/json"},
     });

@@ -13,6 +13,7 @@ export function useArtwork(filters: Filters) {
 
         getArtwork(filters, controller.signal)
             .then(data => {
+                if (controller.signal.aborted) return;
                 setArtwork(data);
                 setError(null);
             })

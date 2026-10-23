@@ -112,7 +112,7 @@ async def get_artwork(filters: Annotated[Filter, Query()]):
 
         q = q.gte("year_made", filters.year_min).lte("year_made", filters.year_max)
 
-        return q.execute().data
+        return q.order(filters.sort).order("artwork_id").execute().data
     except Exception as e:
         return JSONResponse(
             status_code=500,
@@ -120,8 +120,10 @@ async def get_artwork(filters: Annotated[Filter, Query()]):
         )
 
 @app.get("/artwork/{artwork_id}")
-async def get_artwork_by_id(artwork_id: int):
+async def get_artwork_by_id(artwork_id: str):
     data = supabase.table("artwork").select("*").eq("artwork_id", artwork_id).limit(1).execute()
+    if not data.data:
+        raise HTTPException(status_code=404, detail="Artwork not found")
     return data.data[0]
 
 class ListingCreate(BaseModel):
@@ -150,7 +152,7 @@ def get_active_listings(page: int = 1, page_size: int = 10):
     results = []
     for row in response.data:
         art = row.get("artwork", {})
-        artist = art.get("artist", {}) if art else {}
+        artist = (art.get("artist") or {}) if art else {}
         title = art.get("title") if art else None
         results.append({
             "artwork_id": row["artwork_id"],
@@ -176,9 +178,10 @@ def create_listing(data: ListingCreate):
     if not seller_check.data:
         raise HTTPException(status_code=404, detail="Seller not found")
 
-    listing_check = supabase.table("listing").select("*").eq("artwork_id", data.artwork_id).is_("buyer_id", "null").execute()
+    # artwork_id is the primary key: sold records also prevent another insert.
+    listing_check = supabase.table("listing").select("artwork_id").eq("artwork_id", data.artwork_id).limit(1).execute()
     if listing_check.data:
-        raise HTTPException(status_code=400, detail="This artwork is already on sale")
+        raise HTTPException(status_code=400, detail="A listing already exists for this artwork")
 
     try:
         supabase.table("listing").insert({

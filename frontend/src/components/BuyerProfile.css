@@ -1,0 +1,13 @@
+.buyer-profile { padding: 24px 0 48px; }
+.profile-eyebrow { color: var(--mantine-color-blue-7); font-size: 12px; font-weight: 700; letter-spacing: 0.14em; }
+.profile-title { font-family: 'Fraunces Variable', Georgia, serif; font-size: clamp(2rem, 4vw, 3rem); font-weight: 500; }
+.profile-summary { background: linear-gradient(160deg, var(--mantine-color-blue-0), #fff 60%); }
+.profile-name { text-align: center; overflow-wrap: anywhere; max-width: 100%; }
+.buyer-profile .mantine-Paper-root { box-shadow: 0 3px 16px rgb(0 0 0 / 3%); }
+.profile-actions { gap: 16px; }
+@media (max-width: 36em) {
+    .buyer-profile { padding-top: 8px; }
+    .buyer-profile .mantine-Paper-root { padding: 20px; }
+    .profile-actions > .mantine-Group-root { width: 100%; }
+    .profile-actions button { flex: 1; }
+}

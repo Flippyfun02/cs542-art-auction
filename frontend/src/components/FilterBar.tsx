@@ -18,8 +18,8 @@ export default function FilterBar({filters, setFilters}: FilterBarProps) {
             .catch((err) => console.error("Failed to load filter options", err));
     }, []);
 
-    const yearMin = options?.yearMin ?? DEFAULT_YEAR_MIN;
-    const yearMax = options?.yearMax ?? DEFAULT_YEAR_MAX;
+    const yearMin = options?.year_min ?? DEFAULT_YEAR_MIN;
+    const yearMax = options?.year_max ?? DEFAULT_YEAR_MAX;
 
     // Counts active second-tier filters so they stay visible when the section is collapsed
     const hiddenActiveCount =

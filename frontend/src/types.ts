@@ -26,8 +26,8 @@ export type FilterOptions = {
     galleries: string[],
     mediums: string[],
     origins: string[],
-    yearMin: number,
-    yearMax: number,
+    year_min: number | null,
+    year_max: number | null,
 }
 
 export type FilterBarProps = {

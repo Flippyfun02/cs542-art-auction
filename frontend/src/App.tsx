@@ -4,7 +4,7 @@ import {Container, MantineProvider, Text} from "@mantine/core";
 import {useEffect, useState} from "react";
 import type {Artwork} from "./types.ts";
 import Homepage from "./components/Homepage.tsx";
-import ArtworkDetailRoute from "./components/ArtworkDetail.tsx";
+import ArtworkDetailRoute from "./components/ArtworkDetailRoute.tsx";
 import AppShellLayout from "./components/AppShellLayout.tsx";
 import Login from "./components/Login.tsx";
 
@@ -30,14 +30,15 @@ export default function App() {
         navigate(`/artwork/${encodeURIComponent(item.artwork_id)}`);
 
     function renderPage() {
+        if (pathname === "/buyer/profile") {
+            return <BuyerProfile profile={profile} onSave={saveProfile} onBrowse={goHome} />;
+        }
         const artworkId = pathname.match(/^\/artwork\/([^/]+)\/?$/)?.[1];
         if (artworkId) {
             return (
                 <ArtworkDetailRoute 
                     artworkId={decodeURIComponent(artworkId)} 
                     onBack={goHome} 
-                    user={user}
-                    onRequireLogin={() => navigate("/login")}
                 />
             );
         }

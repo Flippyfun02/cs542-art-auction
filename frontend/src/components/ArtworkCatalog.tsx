@@ -1,5 +1,6 @@
-import {Box, Card, Image, SimpleGrid, Stack, Text} from '@mantine/core';
+import {Card, SimpleGrid, Stack, Text} from '@mantine/core';
 import type {Artwork} from "../types.ts";
+import ArtworkImage from "./ArtworkImage.tsx";
 
 type ArtworkCatalogProps = {
     artwork: Artwork[];
@@ -25,16 +26,16 @@ export default function ArtworkCatalog({artwork, onArtworkSelect}: ArtworkCatalo
                     withBorder
                     onClick={() => onArtworkSelect(art)}
                 >
-                    {art.thumbnail ? (
-                        <Image className="artwork-card-image" src={art.thumbnail} alt={art.title} />
-                    ) : (
-                        <Box className="artwork-card-placeholder" aria-hidden="true">Artwork</Box>
-                    )}
-                    {/*<Stack className="artwork-card-copy" gap={4}>*/}
-                    {/*    <Text fw={600} size="lg">{art.title}</Text>*/}
-                    {/*    <Text c="dimmed" size="sm">{art.year_made || "Year unknown"}</Text>*/}
-                    {/*    <Text size="sm" mt="xs" lineClamp={2}>{art.description}</Text>*/}
-                    {/*</Stack>*/}
+                    <ArtworkImage
+                        key={art.thumbnail}
+                        thumbnail={art.thumbnail}
+                        title={art.title}
+                        className="artwork-card-image"
+                    />
+                    <Stack className="artwork-card-copy" gap={4} p="md" ta="left">
+                        <Text fw={600} size="lg">{art.title}</Text>
+                        <Text c="dimmed" size="sm">{art.year_made || "Year unknown"}</Text>
+                    </Stack>
                 </Card>
             ))}
         </SimpleGrid>

@@ -1,14 +1,15 @@
 import {Badge, Box, Button, Group, Stack, Text, Title, Grid} from "@mantine/core";
 import type {Artwork} from "../types.ts";
 import ArtworkImage from "./ArtworkImage.tsx";
+import { IconArrowNarrowLeft } from '@tabler/icons-react'
 
 type ArtworkDetailProps = {artwork: Artwork; onBack: () => void};
 
 export default function ArtworkDetail({artwork, onBack}: ArtworkDetailProps) {
     return (
         <Stack gap="xl">
-            <Button variant="subtle" onClick={onBack} style={{alignSelf: "flex-start"}}>
-                ← Back to gallery
+            <Button variant="subtle" onClick={onBack} style={{alignSelf: "flex-start"}} leftSection={<IconArrowNarrowLeft stroke={1}/>}>
+                Back to Collection
             </Button>
 
             {/* justify="space-between" pushes the columns to the far left and right edges */}
@@ -22,13 +23,13 @@ export default function ArtworkDetail({artwork, onBack}: ArtworkDetailProps) {
                         </Box>
 
                         <Group gap="md">
-                            {artwork.medium && <Badge>{artwork.medium}</Badge>}
-                            {artwork.place_origin && <Badge variant="outline">{artwork.place_origin}</Badge>}
+                            {artwork.medium && <Badge size = "xl">{artwork.medium}</Badge>}
+                            {artwork.place_origin && <Badge variant="outline" size="xl">{artwork.place_origin}</Badge>}
                         </Group>
 
-                        <Text c="dimmed">{artwork.year_made || "Year unknown"}</Text>
+                        <Text c="dimmed" size="xl">Year Made: {artwork.year_made || "Year unknown"}</Text>
 
-                        <Text size="sm">{artwork.dimensions}</Text>
+                        <Text size="sm"size ="lg">{artwork.dimensions}</Text>
                     </Stack>
                 </Grid.Col>
 

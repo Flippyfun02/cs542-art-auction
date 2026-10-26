@@ -2,17 +2,18 @@ import {useEffect, useState} from 'react';
 import {Alert, Avatar, Badge, Button, Divider, Grid, Group, MultiSelect, NumberInput, Paper, SimpleGrid, Stack, Text, TextInput, Title} from '@mantine/core';
 import {IconArrowLeft, IconCheck, IconDeviceFloppy, IconHeart, IconPalette, IconUser, IconWallet} from '@tabler/icons-react';
 import type {BuyerProfileData} from '../hooks/useBuyerProfile';
-import type {FilterOptions} from '../types';
+import type {AccountUser, FilterOptions} from '../types';
 import {getFilterOptions} from '../services/api';
 import './BuyerProfile.css';
 
 type Props = {
     profile: BuyerProfileData;
+    account: AccountUser | null;
     onSave: (profile: BuyerProfileData) => void;
     onBrowse: () => void;
 };
 
-export default function BuyerProfile({profile, onSave, onBrowse}: Props) {
+export default function BuyerProfile({profile, account, onSave, onBrowse}: Props) {
     const [draft, setDraft] = useState({...profile});
     const [options, setOptions] = useState<FilterOptions | null>(null);
     const [optionsError, setOptionsError] = useState(false);
@@ -20,6 +21,12 @@ export default function BuyerProfile({profile, onSave, onBrowse}: Props) {
     const [notice, setNotice] = useState('');
     const [error, setError] = useState('');
     const dirty = JSON.stringify(draft) !== JSON.stringify(profile);
+    const followedArtistCount = account
+        ? account.followed_artist_count ?? account.favorite_artists?.length ?? 0
+        : profile.artists.length;
+    const favoriteGalleryCount = account
+        ? account.favorite_gallery_count ?? account.favorite_galleries?.length ?? 0
+        : profile.galleries.length;
 
     useEffect(() => {
         let active = true;
@@ -41,7 +48,7 @@ export default function BuyerProfile({profile, onSave, onBrowse}: Props) {
             setError('Please enter your first and last name.');
             return;
         }
-        const next = {...draft, firstName: draft.firstName.trim(), lastName: draft.lastName.trim(), email: draft.email.trim()};
+        const next = {...draft, firstName: draft.firstName.trim(), lastName: draft.lastName.trim(), email: profile.email};
         try {
             onSave(next);
             setDraft(next);
@@ -74,8 +81,8 @@ export default function BuyerProfile({profile, onSave, onBrowse}: Props) {
                         <Divider my="xl"/>
                         <Stack gap="lg">
                             <Group gap="sm"><IconWallet size={20}/><div><Text size="xs" c="dimmed">Collection budget (USD)</Text><Text fw={600}>{profile.budget > 0 ? new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD'}).format(profile.budget) : 'Not set'}</Text></div></Group>
-                            <Group gap="sm"><IconPalette size={20}/><Text size="sm">{profile.artists.length} followed artists</Text></Group>
-                            <Group gap="sm"><IconHeart size={20}/><Text size="sm">{profile.galleries.length} favorite galleries</Text></Group>
+                            <Group gap="sm" align="flex-start"><IconPalette size={20}/><div style={{flex: 1, minWidth: 0}}><Text size="sm">{followedArtistCount} followed artists</Text>{!!account?.favorite_artists?.length && <Text size="xs" c="dimmed" mt={4} style={{overflowWrap: 'anywhere'}}>{account.favorite_artists.join(', ')}</Text>}</div></Group>
+                            <Group gap="sm" align="flex-start"><IconHeart size={20}/><div style={{flex: 1, minWidth: 0}}><Text size="sm">{favoriteGalleryCount} favorite galleries</Text>{!!account?.favorite_galleries?.length && <Text size="xs" c="dimmed" mt={4} style={{overflowWrap: 'anywhere'}}>{account.favorite_galleries.join(', ')}</Text>}</div></Group>
                         </Stack>
                         <Button fullWidth mt="xl" variant="light" onClick={onBrowse}>Explore the collection</Button>
                     </Paper>
@@ -90,7 +97,7 @@ export default function BuyerProfile({profile, onSave, onBrowse}: Props) {
                                     <TextInput label="First name" autoComplete="given-name" required maxLength={50} value={draft.firstName} onChange={e => update('firstName', e.currentTarget.value)}/>
                                     <TextInput label="Last name" autoComplete="family-name" required maxLength={50} value={draft.lastName} onChange={e => update('lastName', e.currentTarget.value)}/>
                                 </SimpleGrid>
-                                <TextInput label="Email address" description="Optional contact detail. This does not change your sign-in email." type="email" autoComplete="email" maxLength={100} mt="md" placeholder="you@example.com" value={draft.email} onChange={e => update('email', e.currentTarget.value)}/>
+                                <TextInput label="Email address" description="Your account email cannot be changed here." type="email" autoComplete="email" mt="md" placeholder="Sign in to view your email" value={profile.email} readOnly/>
                             </Paper>
                             <Paper withBorder radius="lg" p="xl">
                                 <Group gap="sm" mb="xs"><IconWallet size={22}/><Title order={2} size="h3">Collection budget</Title></Group>
@@ -104,6 +111,20 @@ export default function BuyerProfile({profile, onSave, onBrowse}: Props) {
                                 <Stack gap="md">
                                     <MultiSelect label="Followed artists" placeholder={loading ? 'Loading artists...' : 'Search artists'} searchable clearable disabled={loading || optionsError} data={Array.from(new Set([...(options?.artists ?? []), ...draft.artists]))} value={draft.artists} onChange={value => update('artists', value)} nothingFoundMessage="No artists found"/>
                                     <MultiSelect label="Favorite galleries" placeholder={loading ? 'Loading galleries...' : 'Search galleries'} searchable clearable disabled={loading || optionsError} data={Array.from(new Set([...(options?.galleries ?? []), ...draft.galleries]))} value={draft.galleries} onChange={value => update('galleries', value)} nothingFoundMessage="No galleries found"/>
+                                </Stack>
+                            </Paper>
+                            <Paper withBorder radius="lg" p="xl">
+                                <Group gap="sm" mb="xs"><IconHeart size={22}/><Title order={2} size="h3">Personal preferences</Title></Group>
+                                <Text size="sm" c="dimmed" mb="lg">The artist and gallery preferences recorded for your account.</Text>
+                                <Stack gap="md">
+                                    <div>
+                                        <Text size="sm" fw={600} mb="xs">Favorite artists</Text>
+                                        {account?.favorite_artists?.length ? <Group gap="xs">{account.favorite_artists.map(name => <Badge key={name} variant="light" style={{height: 'auto', whiteSpace: 'normal', padding: '6px 10px'}}>{name}</Badge>)}</Group> : <Text size="sm" c="dimmed">{account ? 'No favorite artist selected.' : 'Sign in to view your favorite artists.'}</Text>}
+                                    </div>
+                                    <div>
+                                        <Text size="sm" fw={600} mb="xs">Favorite galleries</Text>
+                                        {account?.favorite_galleries?.length ? <Group gap="xs">{account.favorite_galleries.map(name => <Badge key={name} variant="light" style={{height: 'auto', whiteSpace: 'normal', padding: '6px 10px'}}>{name}</Badge>)}</Group> : <Text size="sm" c="dimmed">{account ? 'No favorite gallery selected.' : 'Sign in to view your favorite galleries.'}</Text>}
+                                    </div>
                                 </Stack>
                             </Paper>
                             {error && <Alert color="red" role="alert">{error}</Alert>}

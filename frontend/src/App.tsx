@@ -2,7 +2,7 @@ import '@mantine/core/styles.css';
 import "./App.css";
 import {Container, MantineProvider, Text} from "@mantine/core";
 import {useEffect, useState} from "react";
-import type {Artwork} from "./types.ts";
+import type {AccountUser, Artwork} from "./types.ts";
 import Homepage from "./components/Homepage.tsx";
 import ArtworkDetailRoute from "./components/ArtworkDetailRoute.tsx";
 import AppShellLayout from "./components/AppShellLayout.tsx";
@@ -11,13 +11,14 @@ import '@fontsource-variable/fraunces';
 import '@fontsource-variable/inter';
 import {cssVariablesResolver, theme} from "./theme.ts";
 import BuyerProfile from "./components/BuyerProfile.tsx";
+import SellerProfile from "./components/SellerProfile.tsx";
 import {useBuyerProfile} from "./hooks/useBuyerProfile.ts";
 
 export default function App() {
     // user is null when browsing as a guest
-    const [user, setUser] = useState<any>(null);
+    const [user, setUser] = useState<AccountUser | null>(null);
     const [pathname, setPathname] = useState(window.location.pathname);
-    const {profile, saveProfile} = useBuyerProfile();
+    const {profile, saveProfile} = useBuyerProfile(user);
 
     useEffect(() => {
         const handlePopState = () => setPathname(window.location.pathname);
@@ -36,8 +37,12 @@ export default function App() {
         navigate(`/artwork/${encodeURIComponent(item.artwork_id)}`);
 
     function renderPage() {
+        if (pathname === "/seller/profile" || (pathname === "/buyer/profile" && user?.role === "Seller")) {
+            if (user?.role === "Seller") return <SellerProfile key={user.user_id} account={user} onBrowse={goHome} />;
+            return <Text role="alert">Please sign in with a seller account to view your seller profile.</Text>;
+        }
         if (pathname === "/buyer/profile") {
-            return <BuyerProfile profile={profile} onSave={saveProfile} onBrowse={goHome} />;
+            return <BuyerProfile key={user?.user_id ?? 'guest'} profile={profile} account={user} onSave={saveProfile} onBrowse={goHome} />;
         }
         const artworkId = pathname.match(/^\/artwork\/([^/]+)\/?$/)?.[1];
         if (artworkId) {
@@ -69,7 +74,7 @@ export default function App() {
                 onNavigate={navigate}
                 user={user}
                 onLoginClick={() => navigate("/login")}
-                onLogout={() => setUser(null)}
+                onLogout={() => {setUser(null); goHome();}}
             >
                 <Container size="xl" py="md">{renderPage()}</Container>
             </AppShellLayout>

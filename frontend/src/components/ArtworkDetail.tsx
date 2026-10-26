@@ -29,7 +29,7 @@ export default function ArtworkDetail({artwork, onBack}: ArtworkDetailProps) {
 
                         <Text c="dimmed" size="xl">Year Made: {artwork.year_made || "Year unknown"}</Text>
 
-                        <Text size="sm"size ="lg">{artwork.dimensions}</Text>
+                        <Text size="lg">{artwork.dimensions}</Text>
                     </Stack>
                 </Grid.Col>
 

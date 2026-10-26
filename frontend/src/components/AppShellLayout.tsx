@@ -26,6 +26,8 @@ const NAV_ITEMS = [
 
 export default function AppShellLayout({pathname, onNavigate, user, onLoginClick, onLogout, children}: AppShellLayoutProps) {
     const [opened, {toggle, close}] = useDisclosure();
+    const profilePath = user?.role === "Seller" ? "/seller/profile" : "/buyer/profile";
+    const profileLabel = user?.role === "Seller" ? "Seller profile" : "Buyer profile";
 
     function isActive(path: string) {
         if (path === "/") return pathname === "/" || pathname.startsWith("/artwork/");
@@ -75,9 +77,9 @@ export default function AppShellLayout({pathname, onNavigate, user, onLoginClick
                                 color="gray"
                                 h="auto"
                                 p="xs"
-                                onClick={() => onNavigate("/buyer/profile")}
-                                aria-label="Open buyer profile"
-                                aria-current={pathname === "/buyer/profile" ? "page" : undefined}
+                                onClick={() => onNavigate(profilePath)}
+                                aria-label={`Open ${profileLabel.toLowerCase()}`}
+                                aria-current={pathname === profilePath ? "page" : undefined}
                             >
                             <Group wrap="nowrap" gap="sm">
                                 <Avatar size={46} color="oxblood" radius="xl"
@@ -122,7 +124,7 @@ export default function AppShellLayout({pathname, onNavigate, user, onLoginClick
 
             {/* Mobile-only menu, opened by the burger */}
             <AppShell.Navbar p="md">
-                <NavLink label="Buyer profile" active={pathname === "/buyer/profile"} onClick={() => {onNavigate("/buyer/profile"); close();}} />
+                {user && <NavLink label={profileLabel} active={pathname === profilePath} onClick={() => {onNavigate(profilePath); close();}} />}
                 {NAV_ITEMS.map(item => (
                     <NavLink
                         key={item.path}

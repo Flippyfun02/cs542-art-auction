@@ -273,6 +273,22 @@ class SignupRequest(BaseModel):
     favorite_gallery_id: Optional[str] = None
 
 
+def buyer_account_preferences(buyer_id: str):
+    """Return the names selected during signup, using the existing relationship tables."""
+    artist_rows = supabase.table("buyer_follows_artist").select("artist_id").eq("buyer_id", buyer_id).execute().data
+    gallery_rows = supabase.table("buyer_favorites_gallery").select("gallery_id").eq("buyer_id", buyer_id).execute().data
+    artist_ids = [row["artist_id"] for row in artist_rows]
+    gallery_ids = [row["gallery_id"] for row in gallery_rows]
+    artists = supabase.table("artist").select("artist_name").in_("artist_id", artist_ids).execute().data if artist_ids else []
+    galleries = supabase.table("gallery").select("gallery_title").in_("gallery_id", gallery_ids).execute().data if gallery_ids else []
+    return {
+        "followed_artist_count": len(artist_ids),
+        "favorite_gallery_count": len(gallery_ids),
+        "favorite_artists": sorted({row["artist_name"] for row in artists if row.get("artist_name")}),
+        "favorite_galleries": sorted({row["gallery_title"] for row in galleries if row.get("gallery_title")}),
+    }
+
+
 @app.post("/auth/login")
 def login(data: LoginRequest):
     email = data.email.strip().lower()
@@ -291,7 +307,9 @@ def login(data: LoginRequest):
             "user_id": user["user_id"],
             "firstName": user.get("first_name") or user.get("firstName"),
             "lastName": user.get("last_name") or user.get("lastName"),
-            "email": user["email"]
+            "email": user["email"],
+            "budget": user.get("budget") or 0,
+            **buyer_account_preferences(user["user_id"]),
         }
 
     # Check Seller table
@@ -309,7 +327,8 @@ def login(data: LoginRequest):
             "user_id": user["user_id"],
             "firstName": user.get("first_name") or user.get("firstName"),
             "lastName": user.get("last_name") or user.get("lastName"),
-            "email": user["email"]
+            "email": user["email"],
+            "commission_rate": user.get("commission_rate"),
         }
 
     raise HTTPException(
@@ -381,7 +400,8 @@ def signup(data: SignupRequest):
         "firstName": created.get("first_name") or data.firstName,
         "lastName": created.get("last_name") or data.lastName,
         "email": created["email"],
-        "budget": created.get("budget", 5000.0)
+        "budget": created.get("budget", 5000.0),
+        **buyer_account_preferences(created["user_id"]),
     }
 
 

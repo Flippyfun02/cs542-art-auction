@@ -1,17 +1,10 @@
 import {useState, useEffect} from "react";
 import {Button, Container, Paper, TextInput, NumberInput, Select, Title, Text, Stack, Group} from "@mantine/core";
 
-type User = {
-    user_id: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-    role: "Buyer";
-    budget?: number;
-};
+import type {AccountUser} from '../types';
 
 type AuthProps = {
-    onLoginSuccess: (user: User) => void;
+    onLoginSuccess: (user: AccountUser) => void;
 };
 
 type Artist = {
@@ -87,7 +80,7 @@ export default function Login({onLoginSuccess}: AuthProps) {
                 throw new Error(errData.detail || "Account under that email was not found. Please check your email or sign up for a new account.");
             }
 
-            const userData: User = await response.json();
+            const userData: AccountUser = await response.json();
             onLoginSuccess(userData);
         } catch (err: any) {
             setError(err.message || "Could not connect to server");
@@ -141,7 +134,7 @@ export default function Login({onLoginSuccess}: AuthProps) {
                                     label="Initial Budget ($)"
                                     placeholder="5000"
                                     value={budget}
-                                    onChange={(val) => setBudget(val)}
+                                    onChange={(val) => setBudget(typeof val === "number" ? val : '')}
                                 />
                                 <Select
                                     label="Favorite Artist"

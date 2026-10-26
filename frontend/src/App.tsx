@@ -13,11 +13,14 @@ import {cssVariablesResolver, theme} from "./styles/theme.ts";
 import BuyerProfile from "./components/BuyerProfile.tsx";
 //import {useBuyerProfile} from "./hooks/useBuyerProfile.ts";
 import SellerProfile from "./components/SellerProfile.tsx";
-import {useBuyerProfile} from "./hooks/useBuyerProfile.ts";
+// import {useBuyerProfile} from "./hooks/useBuyerProfile.ts";
 
 export default function App() {
     // user is null when browsing as a guest
-    const [user, setUser] = useState<AccountUser | null>(null);
+    const [user, setUser] = useState<any>(() => {
+        const savedUser = sessionStorage.getItem("user");
+        return savedUser ? JSON.parse(savedUser) : null;
+    });
     const [pathname, setPathname] = useState(window.location.pathname);
     //const {profile, saveProfile} = useBuyerProfile();
 
@@ -83,6 +86,7 @@ export default function App() {
             return (
                 <Login
                     onLoginSuccess={(userData) => {
+                        sessionStorage.setItem("user", JSON.stringify(userData));
                         setUser(userData);
                         goHome();
                     }}

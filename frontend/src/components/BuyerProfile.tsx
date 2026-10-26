@@ -394,7 +394,7 @@ setNotice("Your profile has been saved successfully.");
                                             "email",
                                             event.currentTarget.value
                                         )
-                                    }
+                                    }readOnly
                                 />
                             </Paper>
 

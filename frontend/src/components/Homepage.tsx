@@ -1,27 +1,12 @@
 import {useState} from "react";
-import {LoadingOverlay, Box, Stack, Text, Title} from '@mantine/core';
+import {Box, LoadingOverlay, Stack, Text, Title} from '@mantine/core';
 import {useDebouncedValue} from "@mantine/hooks";
-import type {Artwork, Filters} from "../types.ts";
+import {type ArtPageProps, DEFAULT_FILTERS, type Filters} from "../types.ts";
 import FilterBar from "./FilterBar.tsx";
 import ArtworkCatalog from "./ArtworkCatalog.tsx";
 import {useArtwork} from "../hooks/useArtwork.ts";
 
-type HomepageProps = {
-    onArtworkSelect: (artwork: Artwork) => void;
-};
-
-const DEFAULT_FILTERS: Filters = {
-    name: "",
-    artists: [],
-    galleries: [],
-    mediums: [],
-    origins: [],
-    yearMin: -3000,
-    yearMax: 2015,
-    sort: "title",
-};
-
-export default function Homepage({onArtworkSelect}: HomepageProps) {
+export default function Homepage({onArtworkSelect}: ArtPageProps) {
     const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
     // The FilterBar stays responsive because it reads `filters`; only the fetch waits on the debounced copy
     const [debouncedFilters] = useDebouncedValue(filters, 300);

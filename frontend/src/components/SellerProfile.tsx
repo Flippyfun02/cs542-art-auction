@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react';
 import {Alert, Avatar, Badge, Button, Divider, Grid, Group, Loader, Paper, SimpleGrid, Stack, Text, TextInput, Title} from '@mantine/core';
-import {IconArrowLeft, IconChartBar, IconPercentage, IconUser} from '@tabler/icons-react';
+import {IconArrowLeft, IconChartBar, IconPercentage, IconUser, IconCashBanknote} from '@tabler/icons-react';
 import type {AccountUser} from '../types';
 import {getSellerSalesSummary} from '../services/api';
 import type {SellerSalesSummary} from '../services/api';
@@ -49,8 +49,8 @@ export default function SellerProfile({account, onBrowse}: Props) {
                         </Stack>
                         <Divider my="xl"/>
                         <Stack gap="lg">
-                            <Group gap="sm" align="flex-start"><IconUser size={20}/><div style={{minWidth: 0, flex: 1}}><Text size="xs" c="dimmed">Seller ID</Text><Text size="sm" fw={600} style={{overflowWrap: 'anywhere'}}>{account.user_id}</Text></div></Group>
-                            <Group gap="sm"><IconPercentage size={20}/><div><Text size="xs" c="dimmed">Commission rate</Text><Text fw={600}>{commissionLabel}</Text></div></Group>
+                            <Group gap="sm" align="flex-start"><IconCashBanknote size={20}/><div style={{minWidth: 0, flex: 1}}><Text size="xs" c="dimmed">Revenue (USD)</Text><Text size="xl" fw={600}>{new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD'}).format(summary?.total_revenue ?? 0)}</Text></div></Group>
+                            <Group gap="sm"><IconPercentage size={20}/><div><Text size="xs" c="dimmed">Commission Rate</Text><Text fw={600}>{commissionLabel}</Text></div></Group>
                         </Stack>
                         <Button fullWidth mt="xl" variant="light" onClick={onBrowse}>Explore the collection</Button>
                     </Paper>
@@ -65,7 +65,7 @@ export default function SellerProfile({account, onBrowse}: Props) {
                                 <TextInput label="Last name" value={lastName} readOnly/>
                             </SimpleGrid>
                             <TextInput label="Email address" description="Your account email cannot be changed here." type="email" mt="md" value={account.email} readOnly/>
-                            <TextInput label="Seller ID" mt="md" value={account.user_id} readOnly/>
+                            {/*<TextInput label="Seller ID" mt="md" value={account.user_id} readOnly/>*/}
                         </Paper>
                         <Paper withBorder radius="lg" p="xl">
                             <Group gap="sm" mb="xs"><IconPercentage size={22}/><Title order={2} size="h3">Commission</Title></Group>
@@ -79,7 +79,7 @@ export default function SellerProfile({account, onBrowse}: Props) {
                                 <SimpleGrid cols={{base: 1, sm: 3}} spacing="md">
                                     <div><Text size="sm" c="dimmed">Total listings</Text><Text size="xl" fw={600}>{summary.total_listings}</Text></div>
                                     <div><Text size="sm" c="dimmed">Artworks sold</Text><Text size="xl" fw={600}>{summary.total_sold}</Text></div>
-                                    <div><Text size="sm" c="dimmed">Sales revenue (USD)</Text><Text size="xl" fw={600}>{new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD'}).format(summary.total_revenue)}</Text></div>
+                                    <div><Text size="sm" c="dimmed">Revenue (USD)</Text><Text size="xl" fw={600}>{new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD'}).format(summary.total_revenue)}</Text></div>
                                 </SimpleGrid>
                             ) : <Group role="status" gap="sm"><Loader size="sm"/><Text size="sm" c="dimmed">Loading sales summary...</Text></Group>}
                         </Paper>

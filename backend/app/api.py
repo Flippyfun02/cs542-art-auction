@@ -241,7 +241,7 @@ def get_buyer_purchases(buyer_id: str):
 # sellers' sales statistics
 @app.get("/seller/{seller_id}/sales-summary")
 def get_seller_summary(seller_id: str):
-    response = supabase.table("listing").select("price", "buyer_id").eq("seller_id", seller_id).execute()
+    response = supabase.table("listing").select("commission_earnings", "buyer_id",).eq("seller_id", seller_id).execute()
     data = response.data
 
     if not data:
@@ -250,7 +250,7 @@ def get_seller_summary(seller_id: str):
     total_listings = len(data)
     sold_items = [item for item in data if item["buyer_id"] is not None]
     total_sold = len(sold_items)
-    total_revenue = sum(float(item["price"]) for item in sold_items)
+    total_revenue = sum(float(item["commission_earnings"]) for item in sold_items)
 
     return {
         "seller_id": seller_id,

@@ -1,3 +1,17 @@
+export type AccountUser = {
+    user_id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    role: "Buyer" | "Seller";
+    budget?: number | string;
+    favorite_artists?: string[];
+    favorite_galleries?: string[];
+    followed_artist_count?: number;
+    favorite_gallery_count?: number;
+    commission_rate?: number | string | null;
+};
+
 export type Artwork = {
     artwork_id : string,
     title : string,

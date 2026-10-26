@@ -52,6 +52,18 @@ export async function getFilterOptions() {
     return parseResponse<FilterOptions>(response, "Could not fetch filter options")
 }
 
+export type SellerSalesSummary = {
+    seller_id: string;
+    total_listings: number;
+    total_sold: number;
+    total_revenue: number;
+};
+
+export async function getSellerSalesSummary(sellerId: string, signal?: AbortSignal) {
+    const response = await fetch(`${PORT}/seller/${encodeURIComponent(sellerId)}/sales-summary`, {signal});
+    return parseResponse<SellerSalesSummary>(response, 'Could not load your sales summary.');
+}
+
 export type BuyerProfileResponse = {
     user_id: string;
     first_name: string;

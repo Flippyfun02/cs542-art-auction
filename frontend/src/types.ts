@@ -48,3 +48,17 @@ export type FilterBarProps = {
   filters: Filters;
   setFilters: (f: Filters) => void;
 };
+
+export const DEFAULT_FILTERS: Filters = {
+    name: "",
+    artists: [],
+    galleries: [],
+    mediums: [],
+    origins: [],
+    yearMin: -3000,
+    yearMax: 2015,
+    sort: "title",
+};
+export type ArtPageProps = {
+    onArtworkSelect: (artwork: Artwork) => void;
+};

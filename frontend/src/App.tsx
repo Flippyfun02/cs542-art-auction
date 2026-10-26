@@ -11,9 +11,10 @@ import '@fontsource-variable/fraunces';
 import '@fontsource-variable/inter';
 import {cssVariablesResolver, theme} from "./styles/theme.ts";
 import BuyerProfile from "./components/BuyerProfile.tsx";
-//import {useBuyerProfile} from "./hooks/useBuyerProfile.ts";
-import SellerProfile from "./components/SellerProfile.tsx";
 // import {useBuyerProfile} from "./hooks/useBuyerProfile.ts";
+import SellerProfile from "./components/SellerProfile.tsx";
+import Listings from "./components/Listings.tsx";
+import ForYou from "./components/ForYou.tsx"
 
 export default function App() {
     // user is null when browsing as a guest
@@ -82,6 +83,8 @@ export default function App() {
             );
         }
         if (pathname === "/") return <Homepage onArtworkSelect={openArtwork} />;
+        if (pathname === "/listings") return <Listings onArtworkSelect={openArtwork} />;
+        if (pathname === "/for-you") return <ForYou onArtworkSelect={openArtwork} />;
         if (pathname === "/login") {
             return (
                 <Login

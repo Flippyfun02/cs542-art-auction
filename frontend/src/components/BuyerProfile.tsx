@@ -260,7 +260,7 @@ setNotice("Your profile has been saved successfully.");
                 </Text>
             </div>
 
-            <Grid gutter="xl" align="flex-start">
+            <Grid align="flex-start">
                 <Grid.Col span={{ base: 12, md: 4 }}>
                     <Paper
                         withBorder
@@ -271,7 +271,7 @@ setNotice("Your profile has been saved successfully.");
                         <Stack align="center" gap="md">
                             <Avatar
                                 size={88}
-                                color="blue"
+                                color="plum"
                                 radius="xl"
                             >
                                 {initials}

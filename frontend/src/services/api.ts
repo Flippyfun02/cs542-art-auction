@@ -63,3 +63,104 @@ export async function getSellerSalesSummary(sellerId: string, signal?: AbortSign
     const response = await fetch(`${PORT}/seller/${encodeURIComponent(sellerId)}/sales-summary`, {signal});
     return parseResponse<SellerSalesSummary>(response, 'Could not load your sales summary.');
 }
+
+export type BuyerProfileResponse = {
+    user_id: string;
+    first_name: string;
+    last_name: string;
+    email: string;
+    budget?: number;
+};
+
+export type ArtistResponse = {
+    artist_id: string;
+    artist_name: string;
+};
+
+export type GalleryResponse = {
+    gallery_id: string;
+    gallery_title: string;
+};
+
+async function apiRequest<T>(
+    path: string,
+    init?: RequestInit
+): Promise<T> {
+    const response = await fetch(`${PORT}${path}`, {
+        ...init,
+        headers: {
+            "Content-Type": "application/json",
+            ...init?.headers,
+        },
+    });
+
+    return parseResponse<T>(response, "Request failed");
+}
+
+export function getBuyerProfile(userId: string) {
+    return apiRequest<BuyerProfileResponse>(
+        `/buyer/${encodeURIComponent(userId)}`
+    );
+}
+
+export async function getBuyerBudget(userId: string) {
+    const rows = await apiRequest<
+        { user_id: string; budget: number }[]
+    >(`/buyer/${encodeURIComponent(userId)}/budget`);
+
+    return rows[0]?.budget ?? 0;
+}
+
+export function updateBuyerProfile(
+    userId: string,
+    profile: {
+        first_name: string;
+        last_name: string;
+        email: string;
+        budget: number;
+    }
+) {
+    return apiRequest<BuyerProfileResponse>(
+        `/buyer/${encodeURIComponent(userId)}`,
+        {
+            method: "PUT",
+            body: JSON.stringify(profile),
+        }
+    );
+}
+
+export function getBuyerArtists(userId: string) {
+    return apiRequest<{ artist_name: string }[]>(
+        `/buyer/${encodeURIComponent(userId)}/follows_artist`
+    );
+}
+
+export function getBuyerGalleries(userId: string) {
+    return apiRequest<{ gallery_title: string }[]>(
+        `/buyer/${encodeURIComponent(userId)}/favorites_gallery`
+    );
+}
+
+export function getArtists() {
+    return apiRequest<ArtistResponse[]>("/artists");
+}
+
+export function getGalleries() {
+    return apiRequest<GalleryResponse[]>("/galleries");
+}
+
+export function updateBuyerPreferences(
+    userId: string,
+    preferences: {
+        favorite_artists: string[];
+        favorite_galleries: string[];
+    }
+) {
+    return apiRequest<{ message: string }>(
+        `/buyer/${encodeURIComponent(userId)}/preferences`,
+        {
+            method: "PUT",
+            body: JSON.stringify(preferences),
+        }
+    );
+}

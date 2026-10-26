@@ -1,36 +1,46 @@
-import {ActionIcon, AppShell, Avatar, Box, Burger, Button, Divider, Group, NavLink, Text, Title} from "@mantine/core";
-import {useDisclosure} from "@mantine/hooks";
-import {IconLogout, IconLogin} from "@tabler/icons-react";
-import type {ReactNode} from "react";
+import { ActionIcon, AppShell, Avatar, Box, Burger, Button, Divider, Group, NavLink, Text, Title} from "@mantine/core";
+import { useDisclosure } from "@mantine/hooks";
+import { IconLogout, IconLogin } from "@tabler/icons-react";
+import type { ReactNode } from "react";
 
 export type UserProfile = {
+    user_id: string;
     firstName: string;
     lastName: string;
+    email: string;
     role: string;
 };
 
 type AppShellLayoutProps = {
     pathname: string;
     onNavigate: (path: string) => void;
-    user: UserProfile | null; // null = not logged in / guest
+    user: UserProfile | null;
     onLoginClick?: () => void;
     onLogout: () => void;
     children: ReactNode;
 };
 
 const NAV_ITEMS = [
-    {label: "Collection", path: "/"},
-    {label: "Listings", path: "/listings"},
-    {label: "For You", path: "/for-you"},
+    { label: "Collection", path: "/" },
+    { label: "Listings", path: "/listings" },
+    { label: "For You", path: "/for-you" },
 ];
 
-export default function AppShellLayout({pathname, onNavigate, user, onLoginClick, onLogout, children}: AppShellLayoutProps) {
-    const [opened, {toggle, close}] = useDisclosure();
-    const profilePath = user?.role === "Seller" ? "/seller/profile" : "/buyer/profile";
-    const profileLabel = user?.role === "Seller" ? "Seller profile" : "Buyer profile";
+export default function AppShellLayout({
+    pathname,
+    onNavigate,
+    user,
+    onLoginClick,
+    onLogout,
+    children,
+}: AppShellLayoutProps) {
+    const [opened, { toggle, close }] = useDisclosure();
 
     function isActive(path: string) {
-        if (path === "/") return pathname === "/" || pathname.startsWith("/artwork/");
+        if (path === "/") {
+            return pathname === "/" || pathname.startsWith("/artwork/");
+        }
+
         return pathname.startsWith(path);
     }
 
@@ -40,27 +50,53 @@ export default function AppShellLayout({pathname, onNavigate, user, onLoginClick
 
     return (
         <AppShell
-            header={{height: 72}}
-            navbar={{width: 260, breakpoint: "sm", collapsed: {desktop: true, mobile: !opened}}}
+            header={{ height: 72 }}
+            navbar={{
+                width: 260,
+                breakpoint: "sm",
+                collapsed: { desktop: true, mobile: !opened },
+            }}
             padding="md"
         >
             <AppShell.Header>
-                <Group h="100%" px="lg" wrap="nowrap" justify="space-between">
-                    {/* Left: brand + nav */}
+                <Group
+                    h="100%"
+                    px="lg"
+                    wrap="nowrap"
+                    justify="space-between"
+                >
                     <Group wrap="nowrap" gap="xl">
-                        <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="md"
-                                aria-label="Toggle navigation"/>
-                        <Title order={2} style={{cursor: "pointer"}} onClick={() => onNavigate("/")}>
+                        <Burger
+                            opened={opened}
+                            onClick={toggle}
+                            hiddenFrom="sm"
+                            size="md"
+                            aria-label="Toggle navigation"
+                        />
+
+                        <Title
+                            order={2}
+                            style={{ cursor: "pointer" }}
+                            onClick={() => onNavigate("/")}
+                        >
                             The Art Institute of Chicago
                         </Title>
+
                         <Group gap="xs" visibleFrom="sm">
-                            {NAV_ITEMS.map(item => (
+                            {NAV_ITEMS.map((item) => (
                                 <Button
                                     key={item.path}
                                     size="md"
-                                    variant={isActive(item.path) ? "light" : "subtle"}
-                                    // color={isActive(item.path) ? "oxblood" : "gray"}
-                                    aria-current={isActive(item.path) ? "page" : undefined}
+                                    variant={
+                                        isActive(item.path)
+                                            ? "light"
+                                            : "subtle"
+                                    }
+                                    aria-current={
+                                        isActive(item.path)
+                                            ? "page"
+                                            : undefined
+                                    }
                                     onClick={() => onNavigate(item.path)}
                                 >
                                     {item.label}
@@ -69,7 +105,6 @@ export default function AppShellLayout({pathname, onNavigate, user, onLoginClick
                         </Group>
                     </Group>
 
-                    {/* Right: profile + logout OR sign in button */}
                     {user ? (
                         <Group wrap="nowrap" gap="xl">
                             <Button
@@ -77,43 +112,77 @@ export default function AppShellLayout({pathname, onNavigate, user, onLoginClick
                                 color="gray"
                                 h="auto"
                                 p="xs"
-                                onClick={() => onNavigate(profilePath)}
-                                aria-label={`Open ${profileLabel.toLowerCase()}`}
-                                aria-current={pathname === profilePath ? "page" : undefined}
+                                onClick={() =>
+                                    onNavigate("/buyer/profile")
+                                }
+                                aria-label="Open buyer profile"
+                                aria-current={
+                                    pathname === "/buyer/profile"
+                                        ? "page"
+                                        : undefined
+                                }
                             >
-                            <Group wrap="nowrap" gap="sm">
-                                <Avatar size={46} color="oxblood" radius="xl"
-                                        aria-label={`${user.firstName} ${user.lastName}`}>
-                                    {initials}
-                                </Avatar>
-                                <Box visibleFrom="sm">
-                                    <Text size="md" fw={600} lh={1.2}>{user.firstName} {user.lastName}</Text>
-                                    <Text size="sm" c="dimmed" lh={1.2}>{user.role}</Text>
-                                </Box>
-                            </Group>
+                                <Group wrap="nowrap" gap="sm">
+                                    <Avatar
+                                        size={46}
+                                        color="oxblood"
+                                        radius="xl"
+                                        aria-label={`${user.firstName} ${user.lastName}`}
+                                    >
+                                        {initials}
+                                    </Avatar>
+
+                                    <Box visibleFrom="sm">
+                                        <Text
+                                            size="md"
+                                            fw={600}
+                                            lh={1.2}
+                                        >
+                                            {user.firstName} {user.lastName}
+                                        </Text>
+
+                                        <Text
+                                            size="sm"
+                                            c="dimmed"
+                                            lh={1.2}
+                                        >
+                                            {user.role}
+                                        </Text>
+                                    </Box>
+                                </Group>
                             </Button>
 
-                            <Divider orientation="vertical" my="sm" visibleFrom="sm"/>
+                            <Divider
+                                orientation="vertical"
+                                my="sm"
+                                visibleFrom="sm"
+                            />
 
                             <Button
                                 variant="default"
                                 size="md"
                                 visibleFrom="sm"
-                                leftSection={<IconLogout size={18}/>}
+                                leftSection={<IconLogout size={18} />}
                                 onClick={onLogout}
                             >
                                 Log out
                             </Button>
-                            <ActionIcon variant="default" size="lg" hiddenFrom="sm" onClick={onLogout}
-                                        aria-label="Log out">
-                                <IconLogout size={20}/>
+
+                            <ActionIcon
+                                variant="default"
+                                size="lg"
+                                hiddenFrom="sm"
+                                onClick={onLogout}
+                                aria-label="Log out"
+                            >
+                                <IconLogout size={20} />
                             </ActionIcon>
                         </Group>
                     ) : (
                         <Button
                             variant="filled"
                             size="md"
-                            leftSection={<IconLogin size={18}/>}
+                            leftSection={<IconLogin size={18} />}
                             onClick={onLoginClick}
                         >
                             Sign In
@@ -122,10 +191,19 @@ export default function AppShellLayout({pathname, onNavigate, user, onLoginClick
                 </Group>
             </AppShell.Header>
 
-            {/* Mobile-only menu, opened by the burger */}
             <AppShell.Navbar p="md">
-                {user && <NavLink label={profileLabel} active={pathname === profilePath} onClick={() => {onNavigate(profilePath); close();}} />}
-                {NAV_ITEMS.map(item => (
+                {user && (
+                    <NavLink
+                        label="Buyer profile"
+                        active={pathname === "/buyer/profile"}
+                        onClick={() => {
+                            onNavigate("/buyer/profile");
+                            close();
+                        }}
+                    />
+                )}
+
+                {NAV_ITEMS.map((item) => (
                     <NavLink
                         key={item.path}
                         label={item.label}
@@ -136,11 +214,23 @@ export default function AppShellLayout({pathname, onNavigate, user, onLoginClick
                         }}
                     />
                 ))}
+
                 {!user && (
                     <NavLink
                         label="Sign In"
                         onClick={() => {
-                            if (onLoginClick) onLoginClick();
+                            onLoginClick?.();
+                            close();
+                        }}
+                    />
+                )}
+
+                {user && (
+                    <NavLink
+                        label="Log out"
+                        leftSection={<IconLogout size={18} />}
+                        onClick={() => {
+                            onLogout();
                             close();
                         }}
                     />

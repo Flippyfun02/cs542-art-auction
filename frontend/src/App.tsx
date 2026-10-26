@@ -1,5 +1,5 @@
 import '@mantine/core/styles.css';
-import "./App.css";
+import "./styles/App.css";
 import {Container, MantineProvider, Text} from "@mantine/core";
 import {useEffect, useState} from "react";
 import type {AccountUser, Artwork} from "./types.ts";
@@ -9,8 +9,9 @@ import AppShellLayout from "./components/AppShellLayout.tsx";
 import Login from "./components/Login.tsx";
 import '@fontsource-variable/fraunces';
 import '@fontsource-variable/inter';
-import {cssVariablesResolver, theme} from "./theme.ts";
+import {cssVariablesResolver, theme} from "./styles/theme.ts";
 import BuyerProfile from "./components/BuyerProfile.tsx";
+//import {useBuyerProfile} from "./hooks/useBuyerProfile.ts";
 import SellerProfile from "./components/SellerProfile.tsx";
 import {useBuyerProfile} from "./hooks/useBuyerProfile.ts";
 
@@ -18,7 +19,7 @@ export default function App() {
     // user is null when browsing as a guest
     const [user, setUser] = useState<AccountUser | null>(null);
     const [pathname, setPathname] = useState(window.location.pathname);
-    const {profile, saveProfile} = useBuyerProfile(user);
+    //const {profile, saveProfile} = useBuyerProfile();
 
     useEffect(() => {
         const handlePopState = () => setPathname(window.location.pathname);
@@ -42,7 +43,31 @@ export default function App() {
             return <Text role="alert">Please sign in with a seller account to view your seller profile.</Text>;
         }
         if (pathname === "/buyer/profile") {
-            return <BuyerProfile key={user?.user_id ?? 'guest'} profile={profile} account={user} onSave={saveProfile} onBrowse={goHome} />;
+            if (!user) {
+                return <Text role="alert">
+                    Please log in to view your profile.
+                </Text>;
+            }
+
+            if (user.role !== "Buyer") {
+                return <Text role="alert">
+                    Only buyers can view this profile.
+                </Text>;
+            }
+
+            return (
+                <BuyerProfile
+                    userId={String(user.user_id)}
+                    onBrowse={goHome}
+                    onProfileUpdated={(firstName, lastName) => {
+                        setUser((current: any) =>
+                            current
+                                ? { ...current, firstName, lastName }
+                                : current
+                        );
+                    }}
+                />
+            );
         }
         const artworkId = pathname.match(/^\/artwork\/([^/]+)\/?$/)?.[1];
         if (artworkId) {

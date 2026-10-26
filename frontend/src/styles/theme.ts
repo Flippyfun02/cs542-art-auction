@@ -18,6 +18,7 @@ import {
   Slider,
   TextInput,
   Title,
+  NumberInput,
 } from '@mantine/core';
 import classes from './theme.module.css';
 
@@ -124,6 +125,9 @@ export const theme = createTheme({
 
     Anchor: Anchor.extend({
       defaultProps: { underline: 'hover' },
+    }),
+    NumberInput: NumberInput.extend({
+      classNames: { label: classes.fieldLabel },
     }),
 
     // Plum buttons that deepen on hover

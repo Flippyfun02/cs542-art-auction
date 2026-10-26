@@ -126,6 +126,15 @@ async def get_artwork_by_id(artwork_id: str):
         raise HTTPException(status_code=404, detail="Artwork not found")
     return data.data[0]
 
+@app.get("/gallery/{gallery_id}")
+def get_gallery_by_id(gallery_id: str):
+    res = supabase.table("gallery").select("*").eq("gallery_id", gallery_id).execute()
+    return res.data[0] if res.data else None
+
+@app.get("/artist/{artist_id}")
+def get_artist_by_id(artist_id: str):
+    res = supabase.table("artist").select("*").eq("artist_id", artist_id).execute()
+    return res.data[0] if res.data else None
 class ListingCreate(BaseModel):
     artwork_id: str
     seller_id: str
@@ -273,33 +282,13 @@ class SignupRequest(BaseModel):
     favorite_gallery_id: Optional[str] = None
 
 
-def buyer_account_preferences(buyer_id: str):
-    """Return the names selected during signup, using the existing relationship tables."""
-    artist_rows = supabase.table("buyer_follows_artist").select("artist_id").eq("buyer_id", buyer_id).execute().data
-    gallery_rows = supabase.table("buyer_favorites_gallery").select("gallery_id").eq("buyer_id", buyer_id).execute().data
-    artist_ids = [row["artist_id"] for row in artist_rows]
-    gallery_ids = [row["gallery_id"] for row in gallery_rows]
-    artists = supabase.table("artist").select("artist_name").in_("artist_id", artist_ids).execute().data if artist_ids else []
-    galleries = supabase.table("gallery").select("gallery_title").in_("gallery_id", gallery_ids).execute().data if gallery_ids else []
-    return {
-        "followed_artist_count": len(artist_ids),
-        "favorite_gallery_count": len(gallery_ids),
-        "favorite_artists": sorted({row["artist_name"] for row in artists if row.get("artist_name")}),
-        "favorite_galleries": sorted({row["gallery_title"] for row in galleries if row.get("gallery_title")}),
-    }
-
-
 @app.post("/auth/login")
 def login(data: LoginRequest):
+    #strips whitespace and converts email to lowercase
     email = data.email.strip().lower()
-    # Check Buyer table
-    buyer_res = (
-        supabase.table("buyer")
-        .select("*")
-        .eq("email", email)
-        .execute()
-    )
-
+    #checks the buyer table for an existing account with the given email
+    buyer_res = supabase.table("buyer").select("*").eq("email", email).execute()
+    #if it exists, return the buyer's information
     if buyer_res.data:
         user = buyer_res.data[0]
         return {
@@ -307,19 +296,12 @@ def login(data: LoginRequest):
             "user_id": user["user_id"],
             "firstName": user.get("first_name") or user.get("firstName"),
             "lastName": user.get("last_name") or user.get("lastName"),
-            "email": user["email"],
-            "budget": user.get("budget") or 0,
-            **buyer_account_preferences(user["user_id"]),
+            "email": user["email"]
         }
 
-    # Check Seller table
-    seller_res = (
-        supabase.table("seller")
-        .select("*")
-        .eq("email", email)
-        .execute()
-    )
-
+    #checks the seller table for an existing account with the given email
+    seller_res = supabase.table("seller").select("*").eq("email", email).execute()
+    #if it exists, return the seller's information
     if seller_res.data:
         user = seller_res.data[0]
         return {
@@ -330,88 +312,174 @@ def login(data: LoginRequest):
             "email": user["email"],
             "commission_rate": user.get("commission_rate"),
         }
-
+    #if no buyer or seller is found, prompt user to sign up
     raise HTTPException(
         status_code=404,
-        detail="No buyer or seller found with this email."
+        detail="No user found with this email."
     )
-
 
 @app.post("/auth/signup")
 def signup(data: SignupRequest):
+    #strips whitespace and converts email to lowercase
     email = data.email.strip().lower()
-
-    # Check whether a buyer account already exists
-    existing = (
-        supabase.table("buyer")
-        .select("*")
-        .eq("email", email)
-        .execute()
-    )
-    existing = (
-            supabase.table("seller")
-            .select("*")
-            .eq("email", email)
-            .execute()
-        )
-    
-    if existing.data:
+    # Check whether a buyer or seller account already exists with the given email
+    existing_buyer = supabase.table("buyer").select("*").eq("email", email).execute()
+    existing_seller = supabase.table("seller").select("*").eq("email", email).execute()
+    # If either a buyer or seller with the given email exists, prompt user to login instead
+    if existing_buyer.data or existing_seller.data:
         raise HTTPException(
             status_code=400,
             detail="An account with this email already exists."
         )
-
     # Create the new buyer
-    new_buyer = {
+    buyer = {
         "user_id": str(uuid.uuid4()),
         "first_name": data.firstName,
         "last_name": data.lastName,
         "email": email,
         "budget": data.budget
     }
-
-    res = supabase.table("buyer").insert(new_buyer).execute()
-
+    # Adding and Checking if the buyer was successfully created
+    res = supabase.table("buyer").insert(buyer).execute()
     if not res.data:
         raise HTTPException(
             status_code=500,
-            detail="Failed to create buyer account."
+            detail="Failed to create account."
         )
 
     created = res.data[0]
 
     # Save favorite artist preference if selected
     if data.favorite_artist_id:
-        supabase.table("buyer_follows_artist").insert({
-            "buyer_id": created["user_id"],
-            "artist_id": data.favorite_artist_id
-        }).execute()
+        supabase.table("buyer_follows_artist").insert({"buyer_id": created["user_id"], "artist_id": data.favorite_artist_id}).execute()
 
     # Save favorite gallery preference if selected
     if data.favorite_gallery_id:
-        supabase.table("buyer_favorites_gallery").insert({
-            "buyer_id": created["user_id"],
-            "gallery_id": data.favorite_gallery_id
-        }).execute()
+        supabase.table("buyer_favorites_gallery").insert({"buyer_id": created["user_id"], "gallery_id": data.favorite_gallery_id}).execute()
 
     return {
         "role": "Buyer",
         "user_id": created["user_id"],
-        "firstName": created.get("first_name") or data.firstName,
-        "lastName": created.get("last_name") or data.lastName,
+        "firstName": created.get("first_name"),
+        "lastName": created.get("last_name"),
         "email": created["email"],
-        "budget": created.get("budget", 5000.0),
-        **buyer_account_preferences(created["user_id"]),
+        "budget": created.get("budget", 5000.0)
     }
 
+@app.get("/buyer/{user_id}")
+def get_buyer(user_id: str):
+    res = supabase.table("buyer").select("user_id, first_name, last_name, email").eq("user_id", user_id).execute()
+    if not res.data:
+        raise HTTPException(
+            status_code=404,
+            detail="Buyer not found."
+        )
+    return res.data[0] if res.data else None
+
+@app.get("/seller/{user_id}")
+def get_seller(user_id: str):
+    res = supabase.table("seller").select("user_id, first_name, last_name, email").eq("user_id", user_id).execute()
+    if not res.data:
+        raise HTTPException(
+            status_code=404,
+            detail="Seller not found."
+        )
+    return res.data[0] if res.data else None
 
 @app.get("/artists")
 def get_artists():
     res = supabase.table("artist").select("*").execute()
     return res.data
 
-
 @app.get("/galleries")
 def get_galleries():
     res = supabase.table("gallery").select("*").execute()
     return res.data
+
+@app.get("/buyer/{user_id}/follows_artist")
+def get_buyer_follows_artist(user_id: str):
+    res = supabase.table("buyer_follows_artist").select("artist_id").eq("buyer_id", user_id).execute()
+    artist_ids = [row["artist_id"] for row in res.data] if res.data else []
+    artist_names = supabase.table("artist").select("artist_name").in_("artist_id", artist_ids).execute()
+    return artist_names.data
+
+@app.get("/buyer/{user_id}/favorites_gallery")
+def get_buyer_favorites_gallery(user_id: str):
+    res = supabase.table("buyer_favorites_gallery").select("gallery_id").eq("buyer_id", user_id).execute()
+    gallery_ids = [row["gallery_id"] for row in res.data] if res.data else []
+    gallery_titles = supabase.table("gallery").select("gallery_title").in_("gallery_id", gallery_ids).execute()
+    return gallery_titles.data
+
+@app.get("/buyer/{user_id}/budget")
+def get_buyer_budget(user_id: str):
+    res = supabase.table("buyer").select("user_id, budget").eq("user_id", user_id).execute()
+    return res.data
+
+class BuyerProfileUpdate(BaseModel):
+    first_name: str
+    last_name: str
+    email: str
+    budget: float
+
+class BuyerProfileUpdate(BaseModel):
+    first_name: str
+    last_name: str
+    email: str
+    budget: float
+
+
+@app.put("/buyer/{user_id}")
+def update_buyer_profile(user_id: str, profile: BuyerProfileUpdate):
+    try:
+        res = supabase.table("buyer").update({"first_name": profile.first_name.strip(), "last_name": profile.last_name.strip(), "email": profile.email.strip().lower(), "budget": profile.budget}).eq("user_id", user_id).execute()
+
+        if res.data:
+            return res.data[0]
+
+        # Check whether the buyer exists.
+        buyer_check = supabase.table("buyer").select("*").eq("user_id", user_id).limit(1).execute()
+
+        if not buyer_check.data:
+            raise HTTPException(
+                status_code=404,
+                detail="Buyer not found."
+            )
+        return buyer_check.data[0]
+    except HTTPException:
+        raise
+    except Exception as e:
+        print("Error updating buyer profile:", str(e))
+        raise HTTPException(
+            status_code=500,
+            detail="Could not update buyer profile."
+        )
+
+class BuyerPreferencesUpdate(BaseModel):
+    favorite_artists: list[str]
+    favorite_galleries: list[str]
+
+@app.put("/buyer/{user_id}/preferences")
+def update_buyer_preferences(user_id: str, preferences: BuyerPreferencesUpdate):
+    # Remove duplicates while preserving order
+    artist_ids = list(dict.fromkeys(preferences.favorite_artists))
+    gallery_ids = list(dict.fromkeys(preferences.favorite_galleries))
+    supabase.table("buyer_follows_artist").delete().eq("buyer_id", user_id).execute()
+    if artist_ids:
+        supabase.table("buyer_follows_artist").insert([
+            {
+                "buyer_id": user_id,
+                "artist_id": artist_id
+            }
+            for artist_id in artist_ids
+        ]).execute()
+    supabase.table("buyer_favorites_gallery").delete().eq("buyer_id", user_id).execute()
+    if gallery_ids:
+        supabase.table("buyer_favorites_gallery").insert([
+            {
+                "buyer_id": user_id,
+                "gallery_id": gallery_id
+            }
+            for gallery_id in gallery_ids
+        ]).execute()
+
+    return {"message": "Buyer preferences updated successfully."}

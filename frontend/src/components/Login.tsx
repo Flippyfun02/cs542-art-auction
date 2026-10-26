@@ -110,12 +110,12 @@ export default function Login({onLoginSuccess}: AuthProps) {
     }));
 
     return (
-        <Container size={420} my={40}>
-            <Title ta="center" fw={900}>
+        <Container size={420} my={-15}>
+            <Title ta="center" mb="md" fw={900} fz="h2">
                 {isSignUp ? "Create an Account" : "Welcome to the Art Institute of Chicago's Digital Archive"}
             </Title>
             <Text c="dimmed" size="sm" ta="center" mt={5}>
-                {isSignUp ? "Sign up to start browsing and buying" : "Enter your account email to sign in"}
+                {isSignUp ? "Sign up to start browsing and buying" : "Enter your account email and password to sign in."}
             </Text>
 
             <Paper withBorder shadow="md" p={30} mt={30} radius="md">

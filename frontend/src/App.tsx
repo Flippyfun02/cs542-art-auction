@@ -1,5 +1,5 @@
 import '@mantine/core/styles.css';
-import "./App.css";
+import "./styles/App.css";
 import {Container, MantineProvider, Text} from "@mantine/core";
 import {useEffect, useState} from "react";
 import type {Artwork} from "./types.ts";
@@ -9,7 +9,7 @@ import AppShellLayout from "./components/AppShellLayout.tsx";
 import Login from "./components/Login.tsx";
 import '@fontsource-variable/fraunces';
 import '@fontsource-variable/inter';
-import {cssVariablesResolver, theme} from "./theme.ts";
+import {cssVariablesResolver, theme} from "./styles/theme.ts";
 import BuyerProfile from "./components/BuyerProfile.tsx";
 //import {useBuyerProfile} from "./hooks/useBuyerProfile.ts";
 

@@ -4,7 +4,7 @@ import {IconArrowLeft, IconCheck, IconDeviceFloppy, IconHeart, IconPalette, Icon
 import {getBuyerProfile, getBuyerBudget, getBuyerArtists, getBuyerGalleries, getArtists, getGalleries, updateBuyerProfile, updateBuyerPreferences} from "../services/api"
 import type {ArtistResponse, GalleryResponse} from "../services/api";
 import type { BuyerProfileData } from "../hooks/useBuyerProfile";
-import "./BuyerProfile.css";
+import "../styles/BuyerProfile.css";
 
 type Props = {
     userId: string;

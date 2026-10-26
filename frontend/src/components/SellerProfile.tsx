@@ -4,7 +4,7 @@ import {IconArrowLeft, IconChartBar, IconPercentage, IconUser, IconCashBanknote}
 import type {AccountUser} from '../types';
 import {getSellerSalesSummary} from '../services/api';
 import type {SellerSalesSummary} from '../services/api';
-import './BuyerProfile.css';
+import '../styles/BuyerProfile.css';
 
 type Props = {account: AccountUser; onBrowse: () => void};
 

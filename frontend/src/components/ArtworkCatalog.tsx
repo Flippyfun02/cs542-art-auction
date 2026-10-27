@@ -1,6 +1,6 @@
 import {Card, SimpleGrid, Stack, Text} from '@mantine/core';
 import type {Artwork} from "../types.ts";
-import ArtworkImage from "./ArtworkImage.tsx";
+import ArtworkCard from "./ArtworkCard";
 
 type ArtworkCatalogProps = {
     artwork: Artwork[];
@@ -32,32 +32,11 @@ export default function ArtworkCatalog({artwork, onArtworkSelect}: ArtworkCatalo
             {columns.map((columnItems, colIndex) => (
                 <Stack key={colIndex} gap="lg">
                     {columnItems.map(art => (
-                        <Card
+                        <ArtworkCard
                             key={art.artwork_id}
-                            component="button"
-                            type="button"
-                            className="artwork-card"
-                            shadow="sm"
-                            padding={0}
-                            radius="md"
-                            withBorder
-                            onClick={() => onArtworkSelect(art)}
-                        >
-                            <ArtworkImage
-                                key={art.thumbnail}
-                                thumbnail={art.thumbnail}
-                                title={art.title}
-                                className="artwork-card-image"
-                            />
-                            <Stack className="artwork-card-copy" gap={4} p="md" ta="left">
-                                <Text fw={600} size="lg">{art.title}</Text>
-                                <Text c="dimmed" size="sm">
-                                    <span>{art.artist ?? "Unknown"}</span>
-                                    <span aria-hidden="true" style={{userSelect: "none", margin: "0 0.75em"}}>•</span>
-                                    <span>{art.year_made ?? "Unknown"}</span>
-                                </Text>
-                            </Stack>
-                        </Card>
+                            artwork={art}
+                            onSelect={onArtworkSelect}
+                        />
                     ))}
                 </Stack>
             ))}

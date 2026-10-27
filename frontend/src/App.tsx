@@ -1,4 +1,5 @@
 import '@mantine/core/styles.css';
+import '@mantine/carousel/styles.css';
 import "./styles/App.css";
 import {Container, MantineProvider, Text} from "@mantine/core";
 import {useEffect, useState} from "react";

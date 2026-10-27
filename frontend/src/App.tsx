@@ -13,7 +13,6 @@ import {cssVariablesResolver, theme} from "./styles/theme.ts";
 import BuyerProfile from "./components/BuyerProfile.tsx";
 //import {useBuyerProfile} from "./hooks/useBuyerProfile.ts";
 import SellerProfile from "./components/SellerProfile.tsx";
-import {useBuyerProfile} from "./hooks/useBuyerProfile.ts";
 import Listings from "./components/Listings.tsx";
 import ForYou from "./components/ForYou.tsx"
 

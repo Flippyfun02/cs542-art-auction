@@ -1,3 +1,4 @@
+import traceback
 from collections import defaultdict
 from datetime import datetime
 import uuid
@@ -92,28 +93,69 @@ class Filter(BaseModel):
     year_max: int = Field(default=2015)
     sort: Literal["title"] = "title"  # add your other sort options here
 
-@app.get("/artwork")
+class Artwork(BaseModel):
+    artwork_id: str
+    title: str
+    dimensions: str | None = None
+    medium: str | None = None
+    thumbnail: str | None = None
+    place_origin: str | None = None
+    year_made: int | None = None
+    gallery_id: str | None = None
+    artist_id: str | None = None
+    artist: str | None = None
+    gallery: str | None = None
+
+def query_to_artwork(r: dict):
+    return Artwork(
+        artwork_id=r["artwork_id"],
+        title=r["title"],
+        dimensions=r["dimensions"],
+        medium=r["medium"],
+        thumbnail=r["thumbnail"],
+        place_origin=r["place_origin"],
+        year_made=r["year_made"],
+        gallery_id=r["gallery_id"],
+        artist_id=r["artist_id"],
+        artist=(r.get("artist") or {}).get("artist_name"),
+        gallery=(r.get("gallery") or {}).get("gallery_title"),
+    )
+
+@app.get("/artwork", response_model=list[Artwork])
 async def get_artwork(filters: Annotated[Filter, Query()]):
     try:
-        q = supabase.table("artwork").select("*")
+        q = supabase.table("artwork").select("*, artist(artist_name), gallery(gallery_title)")
 
         if filters.name.strip():
             q = q.ilike("title", f"%{filters.name.strip()}%")
         if filters.artist:
             artist_ids = resolve_ids("artist", "artist_id", "artist_name", filters.artist)
+            if not artist_ids:
+                return []
             q = q.in_("artist_id", artist_ids)
         if filters.gallery:
             gallery_ids = resolve_ids("gallery", "gallery_id", "gallery_title", filters.gallery)
+            if not gallery_ids:
+                return []
             q = q.in_("gallery_id", gallery_ids)
         if filters.medium:
             q = q.in_("medium", filters.medium)
         if filters.origin:
             q = q.in_("place_origin", filters.origin)
 
-        q = q.gte("year_made", filters.year_min).lte("year_made", filters.year_max)
+        rows = (
+            q.gte("year_made", filters.year_min)
+             .lte("year_made", filters.year_max)
+             .order(filters.sort)
+             .order("artwork_id")
+             .execute()
+             .data
+        )
 
-        return q.order(filters.sort).order("artwork_id").execute().data
+        return [query_to_artwork(r) for r in rows]
+
     except Exception as e:
+        traceback.print_exc()
         return JSONResponse(
             status_code=500,
             content={"error": "Could not fetch artwork", "details": str(e)},
@@ -121,10 +163,14 @@ async def get_artwork(filters: Annotated[Filter, Query()]):
 
 @app.get("/artwork/{artwork_id}")
 async def get_artwork_by_id(artwork_id: str):
-    data = supabase.table("artwork").select("*").eq("artwork_id", artwork_id).limit(1).execute()
-    if not data.data:
+    res = supabase.table("artwork").select(
+        "*, artist(artist_name), gallery(gallery_title)"
+    ).eq("artwork_id", artwork_id).limit(1).execute()
+    if not res.data:
         raise HTTPException(status_code=404, detail="Artwork not found")
-    return data.data[0]
+
+    r = res.data[0]
+    return query_to_artwork(r)
 
 @app.get("/gallery/{gallery_id}")
 def get_gallery_by_id(gallery_id: str):

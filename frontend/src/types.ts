@@ -22,6 +22,9 @@ export type Artwork = {
     year_made : number,
     gallery_id : string,
     artist_id : string,
+
+    artist? : string,
+    gallery?: string
 }
 
 export type Filters = {
@@ -55,8 +58,8 @@ export const DEFAULT_FILTERS: Filters = {
     galleries: [],
     mediums: [],
     origins: [],
-    yearMin: -3000,
-    yearMax: 2015,
+    yearMin: -4000,
+    yearMax: 4000,
     sort: "title",
 };
 export type ArtPageProps = {

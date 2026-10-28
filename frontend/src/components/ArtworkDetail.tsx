@@ -14,7 +14,7 @@ export default function ArtworkDetail({artwork, onBack}: ArtworkDetailProps) {
 
             {/* justify="space-between" pushes the columns to the far left and right edges */}
             <Grid justify="space-between" align="flex-start">
-                
+
                 {/* Text Column with Stack for uniform spacing */}
                 <Grid.Col span={{ base: 12, md: 6 }}>
                     <Stack gap="md">
@@ -23,11 +23,15 @@ export default function ArtworkDetail({artwork, onBack}: ArtworkDetailProps) {
                         </Box>
 
                         <Group gap="md">
+                            {artwork.gallery && <Badge variant="filled" size="xl">{artwork.gallery}</Badge>}
                             {artwork.medium && <Badge size = "xl">{artwork.medium}</Badge>}
                             {artwork.place_origin && <Badge variant="outline" size="xl">{artwork.place_origin}</Badge>}
                         </Group>
 
-                        <Text c="dimmed" size="xl">Year Made: {artwork.year_made || "Year unknown"}</Text>
+                        <Group space-between gap="xl">
+                            <Text c="dimmed" size="xl">Artist: {artwork.artist || "Unknown"} </Text>
+                            <Text c="dimmed" size="xl">Year Made: {artwork.year_made || "Unknown"}</Text>
+                        </Group>
 
                         <Text size ="lg">{artwork.dimensions}</Text>
                     </Stack>

@@ -2,11 +2,12 @@ import {Badge, Button, Collapse, Group, MultiSelect, NumberInput, Paper, Stack, 
 import {useDisclosure} from "@mantine/hooks";
 import {IconChevronDown, IconChevronUp, IconSearch} from "@tabler/icons-react";
 import type {FilterBarProps, FilterOptions} from "../types.ts";
+import {DEFAULT_FILTERS} from "../types.ts";
 import {getFilterOptions} from "../services/api.ts";
 import {useEffect, useState} from "react";
 
-const DEFAULT_YEAR_MIN = -3000;
-const DEFAULT_YEAR_MAX = 2015;
+const DEFAULT_YEAR_MIN = DEFAULT_FILTERS.yearMin;
+const DEFAULT_YEAR_MAX = DEFAULT_FILTERS.yearMax;
 
 export default function FilterBar({filters, setFilters}: FilterBarProps) {
     const [options, setOptions] = useState<FilterOptions | null>(null);

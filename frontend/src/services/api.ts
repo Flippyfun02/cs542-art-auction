@@ -1,4 +1,4 @@
-import type {Artwork, FilterOptions, Filters} from "../types.ts";
+import type {Artwork, FilterOptions, Filters, ListingArtwork, ListingCardData} from "../types.ts";
 
 const PORT = "http://localhost:8000";
 
@@ -50,6 +50,37 @@ export async function getFilterOptions() {
         headers: {"Content-Type": "application/json"},
     });
     return parseResponse<FilterOptions>(response, "Could not fetch filter options")
+}
+
+export async function getActiveListings(signal?: AbortSignal): Promise<ListingCardData[]> {
+    const pageSize = 100;
+    const listings: ListingCardData[] = [];
+
+    for (let page = 1; ; page += 1) {
+        const response = await fetch(
+            `${PORT}/listings/active?page=${page}&page_size=${pageSize}`,
+            {signal},
+        );
+        const pageListings = await parseResponse<ListingCardData[]>(
+            response,
+            "Could not fetch active listings",
+        );
+        listings.push(...pageListings);
+
+        if (pageListings.length < pageSize) return listings;
+    }
+}
+
+export async function getActiveListingByArtworkId(
+    artworkId: string,
+    signal?: AbortSignal,
+): Promise<ListingArtwork | null> {
+    const response = await fetch(
+        `${PORT}/listings/active/${encodeURIComponent(artworkId)}`,
+        {signal},
+    );
+    if (response.status === 404) return null;
+    return parseResponse<ListingArtwork>(response, "Could not fetch listing");
 }
 
 export type SellerSalesSummary = {

@@ -1,15 +1,32 @@
 import {Badge, Box, Button, Group, Stack, Text, Title, Grid} from "@mantine/core";
-import type {Artwork} from "../types.ts";
+import type {ArtworkDetailData} from "../types.ts";
 import ArtworkImage from "./ArtworkImage.tsx";
 import { IconArrowNarrowLeft } from '@tabler/icons-react'
 
-type ArtworkDetailProps = {artwork: Artwork; onBack: () => void};
+type ArtworkDetailProps = {
+    artwork: ArtworkDetailData;
+    onBack: () => void;
+    backLabel?: string;
+    price?: number;
+    sellerName?: string | null;
+};
 
-export default function ArtworkDetail({artwork, onBack}: ArtworkDetailProps) {
+const currencyFormatter = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+});
+
+export default function ArtworkDetail({
+    artwork,
+    onBack,
+    backLabel = "Back to Collection",
+    price,
+    sellerName,
+}: ArtworkDetailProps) {
     return (
         <Stack gap="xl">
             <Button variant="subtle" onClick={onBack} style={{alignSelf: "flex-start"}} leftSection={<IconArrowNarrowLeft stroke={1}/>}>
-                Back to Collection
+                {backLabel}
             </Button>
 
             {/* justify="space-between" pushes the columns to the far left and right edges */}
@@ -21,6 +38,9 @@ export default function ArtworkDetail({artwork, onBack}: ArtworkDetailProps) {
                         <Box maw={720}>
                             <Title order={1}>{artwork.title}</Title>
                         </Box>
+                        {price !== undefined && (
+                            <Text fw={700} size="xl">{currencyFormatter.format(price)}</Text>
+                        )}
 
                         <Group gap="md">
                             {artwork.gallery && <Badge variant="filled" size="xl">{artwork.gallery}</Badge>}
@@ -34,6 +54,9 @@ export default function ArtworkDetail({artwork, onBack}: ArtworkDetailProps) {
                         </Group>
 
                         <Text size ="lg">{artwork.dimensions}</Text>
+                        {sellerName !== undefined && (
+                            <Text c="dimmed" size="lg">Seller: {sellerName || "Unknown"}</Text>
+                        )}
                     </Stack>
                 </Grid.Col>
 

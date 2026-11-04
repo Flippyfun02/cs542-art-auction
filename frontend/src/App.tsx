@@ -3,7 +3,7 @@ import '@mantine/carousel/styles.css';
 import "./styles/App.css";
 import {Container, MantineProvider, Text} from "@mantine/core";
 import {useEffect, useState} from "react";
-import type {AccountUser, Artwork} from "./types.ts";
+import type {Artwork} from "./types.ts";
 import Homepage from "./components/Homepage.tsx";
 import ArtworkDetailRoute from "./components/ArtworkDetailRoute.tsx";
 import AppShellLayout from "./components/AppShellLayout.tsx";
@@ -12,14 +12,18 @@ import '@fontsource-variable/fraunces';
 import '@fontsource-variable/inter';
 import {cssVariablesResolver, theme} from "./styles/theme.ts";
 import BuyerProfile from "./components/BuyerProfile.tsx";
-//import {useBuyerProfile} from "./hooks/useBuyerProfile.ts";
+// import {useBuyerProfile} from "./hooks/useBuyerProfile.ts";
 import SellerProfile from "./components/SellerProfile.tsx";
 import Listings from "./components/Listings.tsx";
 import ForYou from "./components/ForYou.tsx"
+import ListingDetailRoute from "./components/ListingDetailRoute.tsx";
 
 export default function App() {
     // user is null when browsing as a guest
-    const [user, setUser] = useState<AccountUser | null>(null);
+    const [user, setUser] = useState<any>(() => {
+        const savedUser = sessionStorage.getItem("user");
+        return savedUser ? JSON.parse(savedUser) : null;
+    });
     const [pathname, setPathname] = useState(window.location.pathname);
     //const {profile, saveProfile} = useBuyerProfile();
 
@@ -38,6 +42,8 @@ export default function App() {
     const goHome = () => navigate("/");
     const openArtwork = (item: Artwork) =>
         navigate(`/artwork/${encodeURIComponent(item.artwork_id)}`);
+    const openListing = (artworkId: string) =>
+        navigate(`/listings/artwork/${encodeURIComponent(artworkId)}`);
 
     function renderPage() {
         if (pathname === "/seller/profile" || (pathname === "/buyer/profile" && user?.role === "Seller")) {
@@ -71,6 +77,16 @@ export default function App() {
                 />
             );
         }
+        const listingArtworkId = pathname.match(/^\/listings\/artwork\/([^/]+)\/?$/)?.[1];
+        if (listingArtworkId) {
+            return (
+                <ListingDetailRoute
+                    key={listingArtworkId}
+                    artworkId={decodeURIComponent(listingArtworkId)}
+                    onBack={() => navigate("/listings")}
+                />
+            );
+        }
         const artworkId = pathname.match(/^\/artwork\/([^/]+)\/?$/)?.[1];
         if (artworkId) {
             return (
@@ -87,6 +103,7 @@ export default function App() {
             return (
                 <Login
                     onLoginSuccess={(userData) => {
+                        sessionStorage.setItem("user", JSON.stringify(userData));
                         setUser(userData);
                         goHome();
                     }}

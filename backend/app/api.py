@@ -197,30 +197,66 @@ def get_active_listings(page: int = 1, page_size: int = 10):
     start = (page - 1) * page_size
     end = start + page_size - 1
 
-    response = supabase.table("listing") \
-        .select("*, artwork(title, thumbnail, year_made, artist(artist_name))") \
+    response = supabase.table("listing_page_view") \
+        .select("*") \
         .is_("buyer_id", "null") \
         .order("listing_time", desc=True) \
         .range(start, end) \
         .execute()
 
-    results = []
-    for row in response.data:
-        art = row.get("artwork", {})
-        artist = (art.get("artist") or {}) if art else {}
-        title = art.get("title") if art else None
-        results.append({
+    return [
+        {
             "artwork_id": row["artwork_id"],
-            "seller_id": row["seller_id"],
             "price": row["price"],
-            "listing_time": row["listing_time"],
-            "title": title,
-            "artwork_title": title,
-            "thumbnail": art.get("thumbnail") if art else None,
-            "year_made": art.get("year_made") if art else None,
-            "artist_name": artist.get("artist_name") if artist else None,
-        })
-    return results
+            "title": row.get("artwork_title"),
+            "thumbnail": row.get("thumbnail"),
+            "year_made": row.get("year_made"),
+            "artist": row.get("artist_name"),
+        }
+        for row in response.data
+    ]
+
+@app.get("/listings/active/{artwork_id}")
+def get_active_listing(artwork_id: str):
+    response = (
+        supabase.table("listing_page_view")
+        .select("*")
+        .eq("artwork_id", artwork_id)
+        .is_("buyer_id", "null")
+        .limit(1)
+        .execute()
+    )
+    if not response.data:
+        raise HTTPException(status_code=404, detail="Active listing not found")
+
+    row = response.data[0]
+    artwork_response = (
+        supabase.table("artwork")
+        .select("gallery(gallery_title)")
+        .eq("artwork_id", artwork_id)
+        .limit(1)
+        .execute()
+    )
+    artwork_row = artwork_response.data[0] if artwork_response.data else {}
+    gallery = artwork_row.get("gallery") or {}
+
+    return {
+        "artwork_id": row["artwork_id"],
+        "seller_id": row["seller_id"],
+        "seller_name": " ".join(
+            name for name in (row.get("seller_first_name"), row.get("seller_last_name")) if name
+        ) or None,
+        "price": row["price"],
+        "listing_time": row["listing_time"],
+        "title": row.get("artwork_title"),
+        "thumbnail": row.get("thumbnail"),
+        "year_made": row.get("year_made"),
+        "artist": row.get("artist_name"),
+        "dimensions": row.get("dimensions"),
+        "medium": row.get("medium"),
+        "place_origin": row.get("place_origin"),
+        "gallery": gallery.get("gallery_title"),
+    }
 
 # sellers put the artwork on sale
 @app.post("/listings/create", status_code=status.HTTP_201_CREATED)

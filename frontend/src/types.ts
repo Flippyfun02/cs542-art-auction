@@ -27,6 +27,42 @@ export type Artwork = {
     gallery?: string
 }
 
+export type ListingCardData = {
+    artwork_id: string;
+    title: string;
+    thumbnail: string | null;
+    year_made: number | null;
+    artist: string | null;
+    price: number;
+};
+
+export type ListingArtwork = {
+    artwork_id: string;
+    title: string;
+    thumbnail: string | null;
+    year_made: number | null;
+    artist: string | null;
+    seller_id: string;
+    seller_name: string | null;
+    listing_time: string;
+    price: number;
+    dimensions: string | null;
+    medium: string | null;
+    place_origin: string | null;
+    gallery: string | null;
+};
+
+export type ArtworkDetailData = {
+    title: string;
+    dimensions: string | null;
+    medium: string | null;
+    thumbnail: string | null;
+    place_origin: string | null;
+    year_made: number | null;
+    artist?: string | null;
+    gallery?: string | null;
+};
+
 export type Filters = {
     name: string,
     artists: string[],
@@ -64,4 +100,8 @@ export const DEFAULT_FILTERS: Filters = {
 };
 export type ArtPageProps = {
     onArtworkSelect: (artwork: Artwork) => void;
+};
+
+export type ListingsPageProps = {
+    onListingSelect: (artworkId: string) => void;
 };

@@ -2,7 +2,7 @@ import {Box, Image, Text} from "@mantine/core";
 import {useState} from "react";
 
 type ArtworkImageProps = {
-    thumbnail: string;
+    thumbnail: string | null;
     title: string;
     height?: number;
     className?: string;

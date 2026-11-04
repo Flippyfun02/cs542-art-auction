@@ -1,4 +1,4 @@
-import {Card, SimpleGrid, Stack, Text} from '@mantine/core';
+import {SimpleGrid, Stack, Text} from '@mantine/core';
 import type {Artwork} from "../types.ts";
 import ArtworkCard from "./ArtworkCard";
 

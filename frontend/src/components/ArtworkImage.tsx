@@ -24,16 +24,24 @@ export default function ArtworkImage({
     const [failed, setFailed] = useState(false);
 
     if (!thumbnail || failed) {
-        return (
-            <Box
-                className={placeholderClassName}
-                p="md"
-                style={{height, width: "100%", display: "flex", alignItems: "center", justifyContent: "center"}}
-            >
-                <Text c="dimmed" size="sm">Image unavailable</Text>
-            </Box>
-        );
-    }
+    return (
+        <Box
+            className={placeholderClassName}
+            p="md"
+            style={{
+                width: "100%",
+                height,                                   // detail page: fixed height (480)
+                aspectRatio: height ? undefined : "4 / 3", // cards: fill a 4:3 frame
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                background: "var(--mantine-color-gray-1)", // so the empty frame is visible
+            }}
+        >
+            <Text c="dimmed" size="sm">Image unavailable</Text>
+        </Box>
+    );
+}
 
     return (
         <Image

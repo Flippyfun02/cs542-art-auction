@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from supabase import create_client, Client
 from pydantic import BaseModel, Field, model_validator
-from typing import Optional, Literal, Annotated
+from typing import Optional, Literal, Annotated, Any
 import os
 from dotenv import load_dotenv
 
@@ -105,8 +105,23 @@ class Artwork(BaseModel):
     artist_id: str | None = None
     artist: str | None = None
     gallery: str | None = None
+    price: float | None = None
+    seller: str | None = None
+    seller_id: str | None = None
+
+def full_name(person: dict[str, Any] | None) -> str | None:
+    if not person:
+        return None
+    parts = [person.get("first_name"), person.get("last_name")]
+    name = " ".join(p.strip() for p in parts if p and p.strip())
+    return name or None
 
 def query_to_artwork(r: dict):
+    listing = r.get("listing")
+    if isinstance(listing, list):
+        listing = listing[0] if listing else None
+    listing = listing or {}
+
     return Artwork(
         artwork_id=r["artwork_id"],
         title=r["title"],
@@ -119,6 +134,9 @@ def query_to_artwork(r: dict):
         artist_id=r["artist_id"],
         artist=(r.get("artist") or {}).get("artist_name"),
         gallery=(r.get("gallery") or {}).get("gallery_title"),
+        price=listing.get("price"),
+        seller=full_name(listing.get("seller")),
+        seller_id=listing.get("seller_id"),
     )
 
 @app.get("/artwork", response_model=list[Artwork])
@@ -164,7 +182,7 @@ async def get_artwork(filters: Annotated[Filter, Query()]):
 @app.get("/artwork/{artwork_id}")
 async def get_artwork_by_id(artwork_id: str):
     res = supabase.table("artwork").select(
-        "*, artist(artist_name), gallery(gallery_title)"
+        "*, artist(artist_name), gallery(gallery_title), listing(seller_id, seller(first_name, last_name), price)"
     ).eq("artwork_id", artwork_id).limit(1).execute()
     if not res.data:
         raise HTTPException(status_code=404, detail="Artwork not found")

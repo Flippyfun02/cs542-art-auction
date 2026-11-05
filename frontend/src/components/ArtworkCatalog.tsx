@@ -25,8 +25,6 @@ export default function ArtworkCatalog({artwork, onArtworkSelect}: ArtworkCatalo
         columns[index % numColumns].push(item);
     });
 
-    console.log(artwork[0])
-
     return (
         <SimpleGrid cols={{base: 1, sm: 2, md: 3}} spacing="lg">
             {columns.map((columnItems, colIndex) => (

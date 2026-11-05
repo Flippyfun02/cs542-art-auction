@@ -25,6 +25,10 @@ export type Artwork = {
 
     artist? : string,
     gallery?: string
+
+    price?: number | null;
+    seller_id?: string | null;
+    seller_name?: string | null;
 }
 
 export type ListingCardData = {

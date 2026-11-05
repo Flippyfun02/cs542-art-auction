@@ -1,10 +1,11 @@
-import {Badge, Box, Button, Group, Stack, Text, Title, Grid} from "@mantine/core";
-import type {ArtworkDetailData} from "../types.ts";
+import {Badge, Box, Button, Group, Stack, Text, Title, Grid, NumberInput, Space} from "@mantine/core";
+import type {Artwork, ArtworkDetailData} from "../types.ts";
 import ArtworkImage from "./ArtworkImage.tsx";
 import { IconArrowNarrowLeft } from '@tabler/icons-react'
+import {useState} from "react";
 
 type ArtworkDetailProps = {
-    artwork: ArtworkDetailData;
+    artwork: Artwork;
     onBack: () => void;
     backLabel?: string;
     price?: number;
@@ -23,6 +24,7 @@ export default function ArtworkDetail({
     price,
     sellerName,
 }: ArtworkDetailProps) {
+    const [artPrice, setArtPrice] = useState<number | string>(artwork.price ?? "")
     return (
         <Stack gap="xl">
             <Button variant="subtle" onClick={onBack} style={{alignSelf: "flex-start"}} leftSection={<IconArrowNarrowLeft stroke={1}/>}>
@@ -57,6 +59,20 @@ export default function ArtworkDetail({
                         {sellerName !== undefined && (
                             <Text c="dimmed" size="lg">Seller: {sellerName || "Unknown"}</Text>
                         )}
+
+                        <Space h="md" />
+                        <Title order={3}>List Piece</Title>
+                        <NumberInput
+                            prefix="$"
+                            allowNegative={false}
+                            decimalScale={2}
+                            fixedDecimalScale
+                            placeholder="Enter Price"
+                            value={artPrice}
+                            onChange={setArtPrice}
+                            hideControls
+                        />
+                        <Button>List</Button>
                     </Stack>
                 </Grid.Col>
 

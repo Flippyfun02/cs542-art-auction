@@ -1,10 +1,11 @@
 import {Card, Stack, Text} from "@mantine/core";
-import type {ListingCardData} from "../types.ts";
+import type {Artwork, ListingCardData} from "../types.ts";
 import ArtworkImage from "./ArtworkImage.tsx";
 
 type ListingCardProps = {
     listing: ListingCardData;
-    onSelect?: (artworkId: string) => void;
+    // onSelect?: (artworkId: string) => void;
+    onSelect?: (artwork: Artwork) => void;
 };
 
 const currencyFormatter = new Intl.NumberFormat("en-US", {
@@ -22,7 +23,11 @@ export default function ListingCard({listing, onSelect}: ListingCardProps) {
             padding={0}
             radius="md"
             withBorder
-            onClick={() => onSelect?.(listing.artwork_id)}
+            // onClick={() => onSelect?.(listing.artwork_id)}
+            onClick={() => {
+    console.log("clicked", listing.artwork_id, onSelect);
+    onSelect?.(listing);
+}}
         >
             <ArtworkImage
                 key={listing.thumbnail}

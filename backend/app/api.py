@@ -106,7 +106,7 @@ class Artwork(BaseModel):
     artist: str | None = None
     gallery: str | None = None
     price: float | None = None
-    seller: str | None = None
+    seller_name: str | None = None
     seller_id: str | None = None
 
 def full_name(person: dict[str, Any] | None) -> str | None:
@@ -135,7 +135,7 @@ def query_to_artwork(r: dict):
         artist=(r.get("artist") or {}).get("artist_name"),
         gallery=(r.get("gallery") or {}).get("gallery_title"),
         price=listing.get("price"),
-        seller=full_name(listing.get("seller")),
+        seller_name=full_name(listing.get("seller")),
         seller_id=listing.get("seller_id"),
     )
 
@@ -199,9 +199,9 @@ def get_gallery_by_id(gallery_id: str):
 def get_artist_by_id(artist_id: str):
     res = supabase.table("artist").select("*").eq("artist_id", artist_id).execute()
     return res.data[0] if res.data else None
-class ListingCreate(BaseModel):
+class ListingRequest(BaseModel):
     artwork_id: str
-    seller_id: str
+    seller_id: str | None = None
     price: float = Field(gt=0, description="价格必须大于0")
 
 class PurchaseRequest(BaseModel):
@@ -278,7 +278,7 @@ def get_active_listing(artwork_id: str):
 
 # sellers put the artwork on sale
 @app.post("/listings/create", status_code=status.HTTP_201_CREATED)
-def create_listing(data: ListingCreate):
+def create_listing(data: ListingRequest):
     art_check = supabase.table("artwork").select("artwork_id").eq("artwork_id", data.artwork_id).execute()
     if not art_check.data:
         raise HTTPException(status_code=404, detail="Artwork not found")

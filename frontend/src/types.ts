@@ -27,7 +27,7 @@ export type Artwork = {
     gallery?: string
 
     price?: number | null;
-    seller_id?: string | null;
+    seller_id: string | null;
     seller_name?: string | null;
 }
 

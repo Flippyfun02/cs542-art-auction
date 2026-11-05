@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Box, Button, Center, Loader, Paper, Stack, Text, Title } from "@mantine/core";
 import { Carousel } from "@mantine/carousel";
-import { type ArtPageProps, type Artwork, DEFAULT_FILTERS } from "../types.ts";
+import {type ArtPageProps, type Artwork, DEFAULT_FILTERS, type UserProfile} from "../types.ts";
 import ArtworkCard from "./ArtworkCard.tsx";
 import { useArtwork } from "../hooks/useArtwork.ts";
 import { getBuyerArtists, getBuyerGalleries } from "../services/api.ts";
-import type { UserProfile } from "./AppShellLayout.tsx";
 
 type ForYouProps = ArtPageProps & {
     user: UserProfile | null;

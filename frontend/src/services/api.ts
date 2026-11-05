@@ -106,6 +106,29 @@ export async function createListing(artworkId: string, sellerId: string, price: 
     return response.json();
 }
 
+export async function updateListing(artworkId: string, sellerId: string, price: number) {
+    const response = await fetch(`${PORT}/listings/update`, {
+        method: "PATCH",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            artwork_id: artworkId,
+            seller_id: sellerId,
+            price,
+        }),
+    })
+    if (!response.ok) {
+        let message = `Failed to update listing (${response.status})`;
+        try {
+            const body = await response.json();
+            if (body?.detail) message = typeof body.detail === "string" ? body.detail : message;
+        } catch {
+            // response had no JSON body; keep the default message
+        }
+        throw new Error(message);
+    }
+    return response.json();
+}
+
 export type SellerSalesSummary = {
     seller_id: string;
     total_listings: number;

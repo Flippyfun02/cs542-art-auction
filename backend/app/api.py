@@ -303,6 +303,16 @@ def create_listing(data: ListingRequest):
 
     return {"message": "Listing created successfully", "artwork_id": data.artwork_id}
 
+@app.patch("/listings/update")
+def update_price(data: ListingRequest):
+    try:
+        supabase.table("listing").update({
+            "price": data.price
+        }).eq("artwork_id", data.artwork_id).execute()
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Database error: {str(e)}")
+    return {"message": "Listing updated successfully", "artwork_id": data.artwork_id}
+
 # buyers purchasing
 @app.post("/listings/purchase")
 def purchase_listing(data: PurchaseRequest):

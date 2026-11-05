@@ -3,7 +3,7 @@ import type {Artwork} from "../types.ts";
 import ArtworkImage from "./ArtworkImage.tsx";
 import {IconArrowNarrowLeft} from '@tabler/icons-react'
 import {useEffect, useState} from "react";
-import {createListing} from "../services/api.ts"
+import {createListing, updateListing} from "../services/api.ts"
 import {useAuth} from "../services/AuthContext.tsx";
 
 type ArtworkDetailProps = {
@@ -35,12 +35,14 @@ export default function ArtworkDetail({
         setArtPrice(artwork.price ?? "");
     }, [artwork.price]);
 
+    const type = artPrice != artwork.price ? "update" : "create"
+
     const canEditPrice =
         user?.role === "Seller" &&
         artwork.seller_id != null &&
         String(user.user_id) === String(artwork.seller_id);
 
-    async function handleSetPrice() {
+    async function handleListing() {
         if (typeof artPrice !== "number") {
             setError("No price set.")
             return
@@ -51,7 +53,12 @@ export default function ArtworkDetail({
         }
 
         try {
-            await createListing(artwork.artwork_id, String(user.user_id), artPrice);
+            if (type === "create") {
+                await createListing(artwork.artwork_id, String(user.user_id), artPrice);
+            }
+            else {
+                await updateListing(artwork.artwork_id, String(user.user_id), artPrice);
+            }
             await onRefresh();
         } catch (e) {
             setError(e instanceof Error ? e.message : "Something went wrong");
@@ -116,7 +123,7 @@ export default function ArtworkDetail({
                                     hideControls
                                 />
                                 <Button
-                                    onClick={handleSetPrice}
+                                    onClick={handleListing}
                                 >
                                     {artwork.price ? "Update Listing" : "List"}
                                 </Button>

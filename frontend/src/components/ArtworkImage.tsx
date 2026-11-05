@@ -51,7 +51,7 @@ export default function ArtworkImage({
             referrerPolicy="no-referrer"
             loading="lazy"
             h={height}
-            fit="contain"
+            fit="cover"
             onError={() => setFailed(true)}
         />
     );

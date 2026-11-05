@@ -1,15 +1,8 @@
-import { ActionIcon, AppShell, Avatar, Box, Burger, Button, Divider, Group, NavLink, Text, Title} from "@mantine/core";
-import { useDisclosure } from "@mantine/hooks";
-import { IconLogout, IconLogin } from "@tabler/icons-react";
-import type { ReactNode } from "react";
-
-export type UserProfile = {
-    user_id: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-    role: string;
-};
+import {ActionIcon, AppShell, Avatar, Box, Burger, Button, Divider, Group, NavLink, Text, Title} from "@mantine/core";
+import {useDisclosure} from "@mantine/hooks";
+import {IconLogin, IconLogout} from "@tabler/icons-react";
+import type {ReactNode} from "react";
+import type {UserProfile} from "../types.ts";
 
 type AppShellLayoutProps = {
     pathname: string;

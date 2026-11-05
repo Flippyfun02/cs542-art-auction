@@ -109,3 +109,13 @@ export type ArtPageProps = {
 export type ListingsPageProps = {
     onListingSelect: (artworkId: string) => void;
 };
+
+// TODO: get rid of this
+
+export type UserProfile = {
+    user_id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    role: string;
+};

@@ -17,13 +17,15 @@ import SellerProfile from "./components/SellerProfile.tsx";
 import Listings from "./components/Listings.tsx";
 import ForYou from "./components/ForYou.tsx"
 import ListingDetailRoute from "./components/ListingDetailRoute.tsx";
+import {useAuth} from "./services/AuthContext.tsx";
 
 export default function App() {
     // user is null when browsing as a guest
-    const [user, setUser] = useState<any>(() => {
-        const savedUser = sessionStorage.getItem("user");
-        return savedUser ? JSON.parse(savedUser) : null;
-    });
+    // const [user, setUser] = useState<any>(() => {
+    //     const savedUser = sessionStorage.getItem("user");
+    //     return savedUser ? JSON.parse(savedUser) : null;
+    // });
+    const {user, login, logout, updateUser} = useAuth();
     const [pathname, setPathname] = useState(window.location.pathname);
     //const {profile, saveProfile} = useBuyerProfile();
 
@@ -67,13 +69,7 @@ export default function App() {
                 <BuyerProfile
                     userId={String(user.user_id)}
                     onBrowse={goHome}
-                    onProfileUpdated={(firstName, lastName) => {
-                        setUser((current: any) =>
-                            current
-                                ? { ...current, firstName, lastName }
-                                : current
-                        );
-                    }}
+                    onProfileUpdated={(firstName, lastName) => updateUser({firstName, lastName})}
                 />
             );
         }
@@ -104,7 +100,7 @@ export default function App() {
                 <Login
                     onLoginSuccess={(userData) => {
                         sessionStorage.setItem("user", JSON.stringify(userData));
-                        setUser(userData);
+                        login(userData);
                         goHome();
                     }}
                 />
@@ -120,7 +116,7 @@ export default function App() {
                 onNavigate={navigate}
                 user={user}
                 onLoginClick={() => navigate("/login")}
-                onLogout={() => {setUser(null); goHome();}}
+                onLogout={() => {logout(); goHome();}}
             >
                 <Container size="xl" py="md">{renderPage()}</Container>
             </AppShellLayout>

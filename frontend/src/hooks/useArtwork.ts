@@ -2,12 +2,19 @@ import {useEffect, useState} from "react";
 import {getArtwork} from "../services/api.ts";
 import type {Artwork, Filters} from "../types.ts";
 
-export function useArtwork(filters: Filters) {
+export function useArtwork(filters: Filters, enabled = true) {
     const [artwork, setArtwork] = useState<Artwork[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(enabled);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
+        if (!enabled) {
+            setArtwork([]);
+            setLoading(false);
+            setError(null);
+            return;
+        }
+
         const controller = new AbortController();
         setLoading(true);
 
@@ -18,7 +25,7 @@ export function useArtwork(filters: Filters) {
                 setError(null);
             })
             .catch(err => {
-                if (controller.signal.aborted) return; // superseded by a newer request, ignore
+                if (controller.signal.aborted) return;
                 console.error("Failed to load artwork:", err);
                 setError("Could not load artwork. Try again.");
             })
@@ -26,8 +33,8 @@ export function useArtwork(filters: Filters) {
                 if (!controller.signal.aborted) setLoading(false);
             });
 
-        return () => controller.abort(); // cancels the in-flight request when filters change
-    }, [filters]);
+        return () => controller.abort();
+    }, [filters, enabled]);
 
     return {artwork, loading, error};
 }

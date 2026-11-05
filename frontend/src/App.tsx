@@ -1,4 +1,5 @@
 import '@mantine/core/styles.css';
+import '@mantine/carousel/styles.css';
 import "./styles/App.css";
 import {Container, MantineProvider, Text} from "@mantine/core";
 import {useEffect, useState} from "react";
@@ -96,8 +97,8 @@ export default function App() {
             );
         }
         if (pathname === "/") return <Homepage onArtworkSelect={openArtwork} />;
-        if (pathname === "/listings") return <Listings onListingSelect={openListing} />;
-        if (pathname === "/for-you") return <ForYou onArtworkSelect={openArtwork} />;
+        if (pathname === "/listings") return <Listings onArtworkSelect={openArtwork} />;
+        if (pathname === "/for-you") return <ForYou user={user} onArtworkSelect={openArtwork} onLoginClick={() => navigate("/login")} />;
         if (pathname === "/login") {
             return (
                 <Login

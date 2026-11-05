@@ -503,13 +503,6 @@ class BuyerProfileUpdate(BaseModel):
     email: str
     budget: float
 
-class BuyerProfileUpdate(BaseModel):
-    first_name: str
-    last_name: str
-    email: str
-    budget: float
-
-
 @app.put("/buyer/{user_id}")
 def update_buyer_profile(user_id: str, profile: BuyerProfileUpdate):
     try:

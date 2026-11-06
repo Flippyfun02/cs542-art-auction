@@ -1,13 +1,25 @@
-import {Card, Stack, Text} from "@mantine/core";
+import {Card, NumberFormatter, Stack, Text} from "@mantine/core";
 import type {Artwork} from "../types";
 import ArtworkImage from "./ArtworkImage";
+
+type Size = "sm" | "md" | "lg";
 
 type ArtworkCardProps = {
     artwork: Artwork;
     onSelect?: (artwork: Artwork) => void;
+    showPrice?: boolean
+    size?: Size | null
 };
 
-export default function ArtworkCard({artwork, onSelect}: ArtworkCardProps) {
+const dimensions: Record<Size, { card: number; image: number }> = {
+    sm: {card: 300, image: 150},
+    md: {card: 350, image: 225},
+    lg: {card: 480, image: 405},
+};
+
+export default function ArtworkCard({artwork, onSelect, showPrice = false, size = null}: ArtworkCardProps) {
+    const dims = size ? dimensions[size] : undefined;
+
     return (
         <Card
             component="button"
@@ -18,15 +30,28 @@ export default function ArtworkCard({artwork, onSelect}: ArtworkCardProps) {
             radius="md"
             withBorder
             onClick={() => onSelect?.(artwork)}
+            w="100%"
+            h={dims?.card}
         >
             <ArtworkImage
                 key={artwork.thumbnail}
                 thumbnail={artwork.thumbnail}
                 title={artwork.title}
                 className="artwork-card-image"
+                height={dims?.image}
             />
             <Stack className="artwork-card-copy" gap={4} p="md" ta="left">
-                <Text fw={600} size="lg">{artwork.title}</Text>
+                <Text fw={600} size="lg" lineClamp={2}>{artwork.title}</Text>
+                {/*<Text fw={700} size="xl">{currencyFormatter.format(artwork.price)}</Text>*/}
+                {showPrice && artwork.price != null && (
+                    <NumberFormatter
+                        prefix="$"
+                        value={artwork.price}
+                        thousandSeparator
+                        decimalScale={2}
+                        fixedDecimalScale
+                    />
+                )}
                 <Text c="dimmed" size="sm">
                     <span>{artwork.artist ?? "Unknown"}</span>
                     <span aria-hidden="true" style={{userSelect: "none", margin: "0 0.75em"}}>•</span>

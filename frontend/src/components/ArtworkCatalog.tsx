@@ -5,9 +5,10 @@ import ArtworkCard from "./ArtworkCard";
 type ArtworkCatalogProps = {
     artwork: Artwork[];
     onArtworkSelect: (artwork: Artwork) => void;
+    showPrice?: boolean;
 };
 
-export default function ArtworkCatalog({artwork, onArtworkSelect}: ArtworkCatalogProps) {
+export default function ArtworkCatalog({artwork, onArtworkSelect, showPrice = false}: ArtworkCatalogProps) {
     if (artwork.length === 0) {
         return <Text c="dimmed" mt="xl">No artwork matches your filters.</Text>;
     }
@@ -25,8 +26,6 @@ export default function ArtworkCatalog({artwork, onArtworkSelect}: ArtworkCatalo
         columns[index % numColumns].push(item);
     });
 
-    console.log(artwork[0])
-
     return (
         <SimpleGrid cols={{base: 1, sm: 2, md: 3}} spacing="lg">
             {columns.map((columnItems, colIndex) => (
@@ -36,6 +35,7 @@ export default function ArtworkCatalog({artwork, onArtworkSelect}: ArtworkCatalo
                             key={art.artwork_id}
                             artwork={art}
                             onSelect={onArtworkSelect}
+                            showPrice={showPrice}
                         />
                     ))}
                 </Stack>

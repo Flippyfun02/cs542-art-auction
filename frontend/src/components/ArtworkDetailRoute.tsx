@@ -1,4 +1,4 @@
-import {useEffect, useState} from "react";
+import {useCallback, useEffect, useState} from "react";
 import {Button, Center, Loader, Text} from "@mantine/core";
 import {getArtworkById} from "../services/api.ts";
 import type {Artwork} from "../types.ts";
@@ -30,6 +30,12 @@ export default function ArtworkDetailRoute({artworkId, onBack}: Props) {
         return () => controller.abort();
     }, [artworkId]);
 
+    const loadArtwork = useCallback(async () => {
+        setArtwork(await getArtworkById(artworkId));
+    }, [artworkId]);
+
+useEffect(() => { loadArtwork(); }, [loadArtwork]);
+
     if (loading) return <Center py="xl"><Loader aria-label="Loading artwork" /></Center>;
     if (error) return <Text role="alert" c="red">{error}</Text>;
     if (!artwork) {
@@ -42,5 +48,5 @@ export default function ArtworkDetailRoute({artworkId, onBack}: Props) {
             </Center>
         );
     }
-    return <ArtworkDetail artwork={artwork} onBack={onBack} />;
+    return <ArtworkDetail artwork={artwork} onBack={onBack} onRefresh={loadArtwork}/>;
 }

@@ -1,9 +1,9 @@
 import {useEffect, useState} from "react";
 import {getActiveListings} from "../services/api.ts";
-import type {ListingCardData} from "../types.ts";
+import type {Artwork} from "../types.ts";
 
 export function useActiveListings() {
-    const [listings, setListings] = useState<ListingCardData[]>([]);
+    const [listings, setListings] = useState<Artwork[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 

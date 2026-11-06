@@ -1,4 +1,4 @@
-import type {Artwork, FilterOptions, Filters, ListingArtwork, ListingCardData} from "../types.ts";
+import type {Artwork, FilterOptions, Filters, ListingArtwork} from "../types.ts";
 
 const PORT = "http://localhost:8000";
 
@@ -52,16 +52,16 @@ export async function getFilterOptions() {
     return parseResponse<FilterOptions>(response, "Could not fetch filter options")
 }
 
-export async function getActiveListings(signal?: AbortSignal): Promise<ListingCardData[]> {
+export async function getActiveListings(signal?: AbortSignal): Promise<Artwork[]> {
     const pageSize = 100;
-    const listings: ListingCardData[] = [];
+    const listings: Artwork[] = [];
 
     for (let page = 1; ; page += 1) {
         const response = await fetch(
             `${PORT}/listings/active?page=${page}&page_size=${pageSize}`,
             {signal},
         );
-        const pageListings = await parseResponse<ListingCardData[]>(
+        const pageListings = await parseResponse<Artwork[]>(
             response,
             "Could not fetch active listings",
         );
@@ -81,6 +81,52 @@ export async function getActiveListingByArtworkId(
     );
     if (response.status === 404) return null;
     return parseResponse<ListingArtwork>(response, "Could not fetch listing");
+}
+
+export async function createListing(artworkId: string, sellerId: string, price: number) {
+    const response = await fetch(`${PORT}/listings/create`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            artwork_id: artworkId,
+            seller_id: sellerId,
+            price,
+        }),
+    })
+    if (!response.ok) {
+        let message = `Failed to create listing (${response.status})`;
+        try {
+            const body = await response.json();
+            if (body?.detail) message = typeof body.detail === "string" ? body.detail : message;
+        } catch {
+            // response had no JSON body; keep the default message
+        }
+        throw new Error(message);
+    }
+    return response.json();
+}
+
+export async function updateListing(artworkId: string, sellerId: string, price: number) {
+    const response = await fetch(`${PORT}/listings/update`, {
+        method: "PATCH",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            artwork_id: artworkId,
+            seller_id: sellerId,
+            price,
+        }),
+    })
+    if (!response.ok) {
+        let message = `Failed to update listing (${response.status})`;
+        try {
+            const body = await response.json();
+            if (body?.detail) message = typeof body.detail === "string" ? body.detail : message;
+        } catch {
+            // response had no JSON body; keep the default message
+        }
+        throw new Error(message);
+    }
+    return response.json();
 }
 
 export type SellerSalesSummary = {

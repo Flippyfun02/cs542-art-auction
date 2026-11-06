@@ -1,7 +1,7 @@
 import {Box, LoadingOverlay, Stack, Text, Title} from "@mantine/core";
-import ListingCatalog from "./ListingCatalog.tsx";
 import type {ListingsPageProps} from "../types.ts";
 import {useActiveListings} from "../hooks/useActiveListings.ts";
+import ArtworkCatalog from "./ArtworkCatalog.tsx";
 
 export default function Listings({onListingSelect}: ListingsPageProps) {
     const {listings, loading, error} = useActiveListings();
@@ -19,9 +19,10 @@ export default function Listings({onListingSelect}: ListingsPageProps) {
             ) : (
                 <Box pos="relative" mih={200}>
                     <LoadingOverlay visible={loading} aria-label="Loading artwork" />
-                    <ListingCatalog
-                        listings={listings}
-                        onArtworkSelect={onListingSelect}
+                    <ArtworkCatalog
+                        artwork={listings}
+                        onArtworkSelect={artwork => onListingSelect(artwork.artwork_id)}
+                        showPrice
                     />
                 </Box>
             )}

@@ -25,31 +25,14 @@ export type Artwork = {
 
     artist? : string,
     gallery?: string
+
+    price?: number | null;
+    seller_id: string | null;
+    seller_name?: string | null;
 }
 
-export type ListingCardData = {
-    artwork_id: string;
-    title: string;
-    thumbnail: string | null;
-    year_made: number | null;
-    artist: string | null;
-    price: number;
-};
-
-export type ListingArtwork = {
-    artwork_id: string;
-    title: string;
-    thumbnail: string | null;
-    year_made: number | null;
-    artist: string | null;
-    seller_id: string;
-    seller_name: string | null;
+export type ListingArtwork = Artwork & {
     listing_time: string;
-    price: number;
-    dimensions: string | null;
-    medium: string | null;
-    place_origin: string | null;
-    gallery: string | null;
 };
 
 export type ArtworkDetailData = {
@@ -104,4 +87,14 @@ export type ArtPageProps = {
 
 export type ListingsPageProps = {
     onListingSelect: (artworkId: string) => void;
+};
+
+// TODO: get rid of this
+
+export type UserProfile = {
+    user_id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    role: string;
 };

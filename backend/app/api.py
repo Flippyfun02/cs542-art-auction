@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from supabase import create_client, Client
 from pydantic import BaseModel, Field, model_validator
-from typing import Optional, Literal, Annotated
+from typing import Optional, Literal, Annotated, Any
 import os
 from dotenv import load_dotenv
 
@@ -105,8 +105,23 @@ class Artwork(BaseModel):
     artist_id: str | None = None
     artist: str | None = None
     gallery: str | None = None
+    price: float | None = None
+    seller_name: str | None = None
+    seller_id: str | None = None
+
+def full_name(person: dict[str, Any] | None) -> str | None:
+    if not person:
+        return None
+    parts = [person.get("first_name"), person.get("last_name")]
+    name = " ".join(p.strip() for p in parts if p and p.strip())
+    return name or None
 
 def query_to_artwork(r: dict):
+    listing = r.get("listing")
+    if isinstance(listing, list):
+        listing = listing[0] if listing else None
+    listing = listing or {}
+
     return Artwork(
         artwork_id=r["artwork_id"],
         title=r["title"],
@@ -119,12 +134,15 @@ def query_to_artwork(r: dict):
         artist_id=r["artist_id"],
         artist=(r.get("artist") or {}).get("artist_name"),
         gallery=(r.get("gallery") or {}).get("gallery_title"),
+        price=listing.get("price"),
+        seller_name=full_name(listing.get("seller")),
+        seller_id=listing.get("seller_id"),
     )
 
 @app.get("/artwork", response_model=list[Artwork])
 async def get_artwork(filters: Annotated[Filter, Query()]):
     try:
-        q = supabase.table("artwork").select("*, artist(artist_name), gallery(gallery_title)")
+        q = supabase.table("artwork").select("*, artist(artist_name), gallery(gallery_title), listing(price)")
 
         if filters.name.strip():
             q = q.ilike("title", f"%{filters.name.strip()}%")
@@ -164,7 +182,7 @@ async def get_artwork(filters: Annotated[Filter, Query()]):
 @app.get("/artwork/{artwork_id}")
 async def get_artwork_by_id(artwork_id: str):
     res = supabase.table("artwork").select(
-        "*, artist(artist_name), gallery(gallery_title)"
+        "*, artist(artist_name), gallery(gallery_title), listing(seller_id, seller(first_name, last_name), price)"
     ).eq("artwork_id", artwork_id).limit(1).execute()
     if not res.data:
         raise HTTPException(status_code=404, detail="Artwork not found")
@@ -181,9 +199,9 @@ def get_gallery_by_id(gallery_id: str):
 def get_artist_by_id(artist_id: str):
     res = supabase.table("artist").select("*").eq("artist_id", artist_id).execute()
     return res.data[0] if res.data else None
-class ListingCreate(BaseModel):
+class ListingRequest(BaseModel):
     artwork_id: str
-    seller_id: str
+    seller_id: str | None = None
     price: float = Field(gt=0, description="价格必须大于0")
 
 class PurchaseRequest(BaseModel):
@@ -192,7 +210,7 @@ class PurchaseRequest(BaseModel):
     buyer_id: str
 
 # get the list of sales
-@app.get("/listings/active")
+@app.get("/listings/active", response_model=list[Artwork])
 def get_active_listings(page: int = 1, page_size: int = 10):
     start = (page - 1) * page_size
     end = start + page_size - 1
@@ -204,17 +222,46 @@ def get_active_listings(page: int = 1, page_size: int = 10):
         .range(start, end) \
         .execute()
 
-    return [
-        {
-            "artwork_id": row["artwork_id"],
-            "price": row["price"],
-            "title": row.get("artwork_title"),
-            "thumbnail": row.get("thumbnail"),
-            "year_made": row.get("year_made"),
-            "artist": row.get("artist_name"),
-        }
-        for row in response.data
-    ]
+    if not response.data:
+        return []
+
+    artwork_ids = [row["artwork_id"] for row in response.data]
+    artwork_response = (
+        supabase.table("artwork")
+        .select("*, artist(artist_name), gallery(gallery_title)")
+        .in_("artwork_id", artwork_ids)
+        .execute()
+    )
+    artworks_by_id = {row["artwork_id"]: row for row in artwork_response.data}
+
+    listings = []
+    for row in response.data:
+        artwork_row = artworks_by_id.get(row["artwork_id"])
+        if artwork_row is None:
+            raise HTTPException(
+                status_code=500,
+                detail=f"Artwork {row['artwork_id']} for active listing was not found",
+            )
+        artwork = query_to_artwork(artwork_row)
+        listings.append(
+            artwork.model_copy(
+                update={
+                    "price": row["price"],
+                    "seller_id": row.get("seller_id"),
+                    "seller_name": " ".join(
+                        name
+                        for name in (
+                            row.get("seller_first_name"),
+                            row.get("seller_last_name"),
+                        )
+                        if name
+                    )
+                    or None,
+                }
+            )
+        )
+
+    return listings
 
 @app.get("/listings/active/{artwork_id}")
 def get_active_listing(artwork_id: str):
@@ -232,35 +279,34 @@ def get_active_listing(artwork_id: str):
     row = response.data[0]
     artwork_response = (
         supabase.table("artwork")
-        .select("gallery(gallery_title)")
+        .select("*, artist(artist_name), gallery(gallery_title)")
         .eq("artwork_id", artwork_id)
         .limit(1)
         .execute()
     )
-    artwork_row = artwork_response.data[0] if artwork_response.data else {}
-    gallery = artwork_row.get("gallery") or {}
+    if not artwork_response.data:
+        raise HTTPException(status_code=404, detail="Artwork not found")
 
+    artwork = query_to_artwork(artwork_response.data[0])
     return {
-        "artwork_id": row["artwork_id"],
-        "seller_id": row["seller_id"],
-        "seller_name": " ".join(
-            name for name in (row.get("seller_first_name"), row.get("seller_last_name")) if name
-        ) or None,
-        "price": row["price"],
+        **artwork.model_copy(
+            update={
+                "seller_id": row["seller_id"],
+                "seller_name": " ".join(
+                    name
+                    for name in (row.get("seller_first_name"), row.get("seller_last_name"))
+                    if name
+                )
+                or None,
+                "price": row["price"],
+            }
+        ).model_dump(),
         "listing_time": row["listing_time"],
-        "title": row.get("artwork_title"),
-        "thumbnail": row.get("thumbnail"),
-        "year_made": row.get("year_made"),
-        "artist": row.get("artist_name"),
-        "dimensions": row.get("dimensions"),
-        "medium": row.get("medium"),
-        "place_origin": row.get("place_origin"),
-        "gallery": gallery.get("gallery_title"),
     }
 
 # sellers put the artwork on sale
 @app.post("/listings/create", status_code=status.HTTP_201_CREATED)
-def create_listing(data: ListingCreate):
+def create_listing(data: ListingRequest):
     art_check = supabase.table("artwork").select("artwork_id").eq("artwork_id", data.artwork_id).execute()
     if not art_check.data:
         raise HTTPException(status_code=404, detail="Artwork not found")
@@ -284,6 +330,16 @@ def create_listing(data: ListingCreate):
         raise HTTPException(status_code=400, detail=f"Database error: {str(e)}")
 
     return {"message": "Listing created successfully", "artwork_id": data.artwork_id}
+
+@app.patch("/listings/update")
+def update_price(data: ListingRequest):
+    try:
+        supabase.table("listing").update({
+            "price": data.price
+        }).eq("artwork_id", data.artwork_id).execute()
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Database error: {str(e)}")
+    return {"message": "Listing updated successfully", "artwork_id": data.artwork_id}
 
 # buyers purchasing
 @app.post("/listings/purchase")

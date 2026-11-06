@@ -210,7 +210,7 @@ class PurchaseRequest(BaseModel):
     buyer_id: str
 
 # get the list of sales
-@app.get("/listings/active")
+@app.get("/listings/active", response_model=list[Artwork])
 def get_active_listings(page: int = 1, page_size: int = 10):
     start = (page - 1) * page_size
     end = start + page_size - 1
@@ -222,17 +222,46 @@ def get_active_listings(page: int = 1, page_size: int = 10):
         .range(start, end) \
         .execute()
 
-    return [
-        {
-            "artwork_id": row["artwork_id"],
-            "price": row["price"],
-            "title": row.get("artwork_title"),
-            "thumbnail": row.get("thumbnail"),
-            "year_made": row.get("year_made"),
-            "artist": row.get("artist_name"),
-        }
-        for row in response.data
-    ]
+    if not response.data:
+        return []
+
+    artwork_ids = [row["artwork_id"] for row in response.data]
+    artwork_response = (
+        supabase.table("artwork")
+        .select("*, artist(artist_name), gallery(gallery_title)")
+        .in_("artwork_id", artwork_ids)
+        .execute()
+    )
+    artworks_by_id = {row["artwork_id"]: row for row in artwork_response.data}
+
+    listings = []
+    for row in response.data:
+        artwork_row = artworks_by_id.get(row["artwork_id"])
+        if artwork_row is None:
+            raise HTTPException(
+                status_code=500,
+                detail=f"Artwork {row['artwork_id']} for active listing was not found",
+            )
+        artwork = query_to_artwork(artwork_row)
+        listings.append(
+            artwork.model_copy(
+                update={
+                    "price": row["price"],
+                    "seller_id": row.get("seller_id"),
+                    "seller_name": " ".join(
+                        name
+                        for name in (
+                            row.get("seller_first_name"),
+                            row.get("seller_last_name"),
+                        )
+                        if name
+                    )
+                    or None,
+                }
+            )
+        )
+
+    return listings
 
 @app.get("/listings/active/{artwork_id}")
 def get_active_listing(artwork_id: str):
@@ -250,30 +279,29 @@ def get_active_listing(artwork_id: str):
     row = response.data[0]
     artwork_response = (
         supabase.table("artwork")
-        .select("gallery(gallery_title)")
+        .select("*, artist(artist_name), gallery(gallery_title)")
         .eq("artwork_id", artwork_id)
         .limit(1)
         .execute()
     )
-    artwork_row = artwork_response.data[0] if artwork_response.data else {}
-    gallery = artwork_row.get("gallery") or {}
+    if not artwork_response.data:
+        raise HTTPException(status_code=404, detail="Artwork not found")
 
+    artwork = query_to_artwork(artwork_response.data[0])
     return {
-        "artwork_id": row["artwork_id"],
-        "seller_id": row["seller_id"],
-        "seller_name": " ".join(
-            name for name in (row.get("seller_first_name"), row.get("seller_last_name")) if name
-        ) or None,
-        "price": row["price"],
+        **artwork.model_copy(
+            update={
+                "seller_id": row["seller_id"],
+                "seller_name": " ".join(
+                    name
+                    for name in (row.get("seller_first_name"), row.get("seller_last_name"))
+                    if name
+                )
+                or None,
+                "price": row["price"],
+            }
+        ).model_dump(),
         "listing_time": row["listing_time"],
-        "title": row.get("artwork_title"),
-        "thumbnail": row.get("thumbnail"),
-        "year_made": row.get("year_made"),
-        "artist": row.get("artist_name"),
-        "dimensions": row.get("dimensions"),
-        "medium": row.get("medium"),
-        "place_origin": row.get("place_origin"),
-        "gallery": gallery.get("gallery_title"),
     }
 
 # sellers put the artwork on sale

@@ -31,6 +31,11 @@ export default function ListingDetailRoute({artworkId, onBack}: Props) {
         return () => controller.abort();
     }, [artworkId]);
 
+    async function refreshListing() {
+        const updatedListing = await getActiveListingByArtworkId(artworkId);
+        setListing(updatedListing);
+    }
+
     if (loading) return <Center py="xl"><Loader aria-label="Loading listing" /></Center>;
     if (error) return <Text role="alert" c="red">{error}</Text>;
 
@@ -47,8 +52,8 @@ export default function ListingDetailRoute({artworkId, onBack}: Props) {
         <ArtworkDetail
             artwork={listing}
             onBack={onBack}
+            onRefresh={refreshListing}
             backLabel="Back to Listings"
-            price={listing.price}
             sellerName={listing.seller_name}
         />
     );

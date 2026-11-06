@@ -93,7 +93,7 @@ export default function App() {
             );
         }
         if (pathname === "/") return <Homepage onArtworkSelect={openArtwork} />;
-        if (pathname === "/listings") return <Listings onArtworkSelect={openArtwork} />;
+        if (pathname === "/listings") return <Listings onListingSelect={openListing} />;
         if (pathname === "/for-you") return <ForYou user={user} onArtworkSelect={openArtwork} onLoginClick={() => navigate("/login")} />;
         if (pathname === "/login") {
             return (

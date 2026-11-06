@@ -31,29 +31,8 @@ export type Artwork = {
     seller_name?: string | null;
 }
 
-export type ListingCardData = {
-    artwork_id: string;
-    title: string;
-    thumbnail: string | null;
-    year_made: number | null;
-    artist: string | null;
-    price: number;
-};
-
-export type ListingArtwork = {
-    artwork_id: string;
-    title: string;
-    thumbnail: string | null;
-    year_made: number | null;
-    artist: string | null;
-    seller_id: string;
-    seller_name: string | null;
+export type ListingArtwork = Artwork & {
     listing_time: string;
-    price: number;
-    dimensions: string | null;
-    medium: string | null;
-    place_origin: string | null;
-    gallery: string | null;
 };
 
 export type ArtworkDetailData = {

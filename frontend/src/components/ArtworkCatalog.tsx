@@ -5,9 +5,10 @@ import ArtworkCard from "./ArtworkCard";
 type ArtworkCatalogProps = {
     artwork: Artwork[];
     onArtworkSelect: (artwork: Artwork) => void;
+    showPrice?: boolean;
 };
 
-export default function ArtworkCatalog({artwork, onArtworkSelect}: ArtworkCatalogProps) {
+export default function ArtworkCatalog({artwork, onArtworkSelect, showPrice = false}: ArtworkCatalogProps) {
     if (artwork.length === 0) {
         return <Text c="dimmed" mt="xl">No artwork matches your filters.</Text>;
     }
@@ -34,6 +35,7 @@ export default function ArtworkCatalog({artwork, onArtworkSelect}: ArtworkCatalo
                             key={art.artwork_id}
                             artwork={art}
                             onSelect={onArtworkSelect}
+                            showPrice={showPrice}
                         />
                     ))}
                 </Stack>

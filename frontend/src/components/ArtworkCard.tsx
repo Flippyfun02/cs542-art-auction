@@ -11,12 +11,6 @@ type ArtworkCardProps = {
     size?: Size | null
 };
 
-const heights: Record<Size, number> = {
-    sm: 100,
-    md: 250,
-    lg: 480,
-};
-
 const dimensions: Record<Size, { card: number; image: number }> = {
     sm: {card: 300, image: 150},
     md: {card: 350, image: 225},

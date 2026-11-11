@@ -548,6 +548,13 @@ def get_buyer_favorites_gallery(user_id: str):
     gallery_titles = supabase.table("gallery").select("gallery_title").in_("gallery_id", gallery_ids).execute()
     return gallery_titles.data
 
+@app.get("/buyer/{user_id}/saved_artworks")
+def get_buyer_saves_artworks(user_id: str):
+    saved = supabase.table("buyer_saves_artwork").select("artwork_id").eq("buyer_id", user_id).execute()
+    artwork_ids = [row["artwork_id"] for row in saved.data] if saved.data else []
+    res = (supabase.table("artwork").select("*, artist(artist_name), gallery(gallery_title)").in_("artwork_id", artwork_ids).order("title").execute())
+    return [query_to_artwork(r) for r in res.data]
+
 @app.get("/buyer/{user_id}/budget")
 def get_buyer_budget(user_id: str):
     res = supabase.table("buyer").select("user_id, budget").eq("user_id", user_id).execute()

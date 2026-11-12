@@ -52,6 +52,27 @@ export async function getFilterOptions() {
     return parseResponse<FilterOptions>(response, "Could not fetch filter options")
 }
 
+export async function toggleArtworkSave(artworkID: string | number, userID: string, saved: boolean) {
+    console.log("id: ", artworkID, "userID: ", userID, "saved: ", saved)
+    const response = await fetch(
+        `${PORT}/artwork/${encodeURIComponent(String(artworkID))}/save?user_id=${encodeURIComponent(userID)}`,
+        {
+            method: saved ? "POST" : "DELETE",
+            headers: {"Content-Type": "application/json"},
+        })
+    if (!response.ok) {
+        let message = `Failed to ${saved ? "save" : "unsave"} artwork (${response.status})`;
+        try {
+            const body = await response.json();
+            if (body?.detail) message = typeof body.detail === "string" ? body.detail : message;
+        } catch {
+            // response had no JSON body; keep the default message
+        }
+        throw new Error(message);
+    }
+    return response.json();
+}
+
 export async function getActiveListings(signal?: AbortSignal): Promise<Artwork[]> {
     const pageSize = 100;
     const listings: Artwork[] = [];
@@ -245,6 +266,6 @@ export function updateBuyerPreferences(
 export function getBuyerSavedArtworks(userId: string, signal?: AbortSignal) {
     return apiRequest<Artwork[]>(
         `/buyer/${encodeURIComponent(userId)}/saved_artworks`,
-        { signal }
+        {signal}
     );
 }

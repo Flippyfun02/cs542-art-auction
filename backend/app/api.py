@@ -35,6 +35,11 @@ class FilterOptions(BaseModel):
     origins: list[str]
     year_min: int | None
     year_max: int | None
+
+@app.get("/")
+async def root():
+    return {"message": "Hello World"}
+
 @app.get("/artwork/filter-options", response_model=FilterOptions)
 async def get_artwork_filters():
     response = supabase.table("filter_options").select("filter_type, filter_value").execute()
@@ -108,6 +113,7 @@ class Artwork(BaseModel):
     price: float | None = None
     seller_name: str | None = None
     seller_id: str | None = None
+    saved: bool | None = None
 
 def full_name(person: dict[str, Any] | None) -> str | None:
     if not person:
@@ -178,6 +184,38 @@ async def get_artwork(filters: Annotated[Filter, Query()]):
             status_code=500,
             content={"error": "Could not fetch artwork", "details": str(e)},
         )
+
+@app.post("/artwork/{artwork_id}/save")
+async def save_artwork(artwork_id: str, user_id: str):
+    try:
+        res = supabase.table("buyer_saves_artwork").upsert({
+            "artwork_id": artwork_id,
+            "buyer_id": user_id
+        }, on_conflict="buyer_id,artwork_id").execute()
+    except Exception as e:
+        traceback.print_exc()
+        return JSONResponse(
+            status_code=500,
+            content={"error": "Could not save artwork", "details": str(e)},
+        )
+    return {"saved": True, "artwork_id": artwork_id}
+
+@app.delete("/artwork/{artwork_id}/save")
+async def unsave_artwork(artwork_id: str, user_id: str):
+    try:
+        res = (
+            supabase.table("buyer_saves_artwork").delete()
+            .eq("artwork_id", artwork_id)
+            .eq("buyer_id", user_id)
+            .execute()
+        )
+    except Exception as e:
+        traceback.print_exc()
+        return JSONResponse(
+            status_code=500,
+            content={"error": "Could not unsave artwork", "details": str(e)},
+        )
+    return {"saved": False, "artwork_id": artwork_id}
 
 @app.get("/artwork/{artwork_id}")
 async def get_artwork_by_id(artwork_id: str):

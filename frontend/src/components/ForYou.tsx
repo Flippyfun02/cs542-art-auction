@@ -4,7 +4,7 @@ import { Carousel } from "@mantine/carousel";
 import {type ArtPageProps, type Artwork, DEFAULT_FILTERS, type UserProfile} from "../types.ts";
 import ArtworkCard from "./ArtworkCard.tsx";
 import { useArtwork } from "../hooks/useArtwork.ts";
-import { getBuyerArtists, getBuyerGalleries } from "../services/api.ts";
+import { getBuyerArtists, getBuyerGalleries, getBuyerSavedArtworks } from "../services/api.ts";
 
 type ForYouProps = ArtPageProps & {
     user: UserProfile | null;
@@ -145,6 +145,35 @@ export default function ForYou({ user, onArtworkSelect, onLoginClick }: ForYouPr
         error: artistError,
     } = useArtwork(artistFilters, !prefsLoading && followedArtists.length > 0);
 
+    const [savedArtwork, setSavedArtwork] = useState<Artwork[]>([]);
+    const [savedLoading, setSavedLoading] = useState(true);
+    const [savedError, setSavedError] = useState<string | null>(null);
+    useEffect(() => {
+    if (!userId || !isBuyer) {
+        setSavedArtwork([]);
+        setSavedLoading(false);
+        return;
+    }
+
+    const controller = new AbortController();
+    setSavedLoading(true);
+    setSavedError(null);
+
+    getBuyerSavedArtworks(userId, controller.signal)
+        .then((data) => {
+            if (!controller.signal.aborted) setSavedArtwork(data);
+        })
+        .catch((err) => {
+            if (controller.signal.aborted) return;
+            setSavedError(err instanceof Error ? err.message : "Could not load your saved artwork.");
+        })
+        .finally(() => {
+            if (!controller.signal.aborted) setSavedLoading(false);
+        });
+
+    return () => controller.abort();
+}, [userId, isBuyer]);
+
     if (!user) {
         return (
             <Paper withBorder p="xl" radius="md" ta="center" my="xl">
@@ -203,8 +232,16 @@ export default function ForYou({ user, onArtworkSelect, onLoginClick }: ForYouPr
                     />
 
                     <Box>
-                        <Title className="gallery-title" size="h2">Saved Artwork</Title>
-                        <Text className="gallery-description" c="dimmed">coming soon!</Text>
+                        <ArtworkCarousel
+                            title="Saved Artwork"
+                            hasPreferences={true}
+                            emptyPreferencesMessage=""
+                            noArtworkMessage="You haven't saved any artwork yet."
+                            artwork={savedArtwork}
+                            loading={savedLoading}
+                            error={savedError}
+                            onSelect={onArtworkSelect}
+                        />
                     </Box>
                 </Stack>
             )}

@@ -241,3 +241,10 @@ export function updateBuyerPreferences(
         }
     );
 }
+
+export function getBuyerSavedArtworks(userId: string, signal?: AbortSignal) {
+    return apiRequest<Artwork[]>(
+        `/buyer/${encodeURIComponent(userId)}/saved_artworks`,
+        { signal }
+    );
+}

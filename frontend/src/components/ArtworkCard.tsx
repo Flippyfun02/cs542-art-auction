@@ -1,6 +1,7 @@
-import {Card, NumberFormatter, Stack, Text} from "@mantine/core";
+import {Card, Group, NumberFormatter, Stack, Text} from "@mantine/core";
 import type {Artwork} from "../types";
 import ArtworkImage from "./ArtworkImage";
+import {SaveButton} from "./SaveArtworkButton.tsx";
 
 type Size = "sm" | "md" | "lg";
 
@@ -41,7 +42,12 @@ export default function ArtworkCard({artwork, onSelect, showPrice = false, size 
                 height={dims?.image}
             />
             <Stack className="artwork-card-copy" gap={4} p="md" ta="left">
-                <Text fw={600} size="lg" lineClamp={2}>{artwork.title}</Text>
+                <Group justify="space-between" align="flex-start" wrap="nowrap">
+                    <Text fw={600} size="lg" lineClamp={2} style={{flex: 1, minWidth: 0}}>
+                        {artwork.title}
+                    </Text>
+                    <SaveButton artworkID={artwork.artwork_id} initialSaved={artwork.saved}/>
+                </Group>
                 {/*<Text fw={700} size="xl">{currencyFormatter.format(artwork.price)}</Text>*/}
                 {showPrice && artwork.price != null && (
                     <NumberFormatter

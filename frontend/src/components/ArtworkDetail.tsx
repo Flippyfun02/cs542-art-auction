@@ -17,10 +17,9 @@ import type {Artwork} from "../types.ts";
 import ArtworkImage from "./ArtworkImage.tsx";
 import {IconAlertCircle, IconArrowNarrowLeft, IconCircleCheck} from '@tabler/icons-react'
 import {useEffect, useState} from "react";
-import {createListing, toggleArtworkSave, updateListing} from "../services/api.ts"
+import {createListing, updateListing} from "../services/api.ts"
 import {useAuth} from "../services/AuthContext.tsx";
-import {ActionIcon} from '@mantine/core';
-import {IconHeart, IconHeartFilled} from '@tabler/icons-react';
+import {SaveButton} from "./SaveArtworkButton.tsx";
 
 type ArtworkDetailProps = {
     artwork: Artwork;
@@ -53,7 +52,6 @@ export default function ArtworkDetail({
     const [artPrice, setArtPrice] = useState<number | string>(artwork.price ?? "")
     // The text stays in state while `open` is false so it doesn't vanish mid-animation
     const [notice, setNotice] = useState<Notice | null>(null)
-    const [saved, setSaved] = useState<boolean>(artwork.saved)
     const {user} = useAuth()
     const [loading, setLoading] = useState<boolean>(false)
 
@@ -90,16 +88,6 @@ export default function ArtworkDetail({
         if (value === artPrice) return;
         setArtPrice(value);
         hideNotice();
-    }
-
-    async function toggleSave() {
-        if (!user?.user_id) return; // reject if no one is signed in
-        try {
-            setSaved(!saved)
-            await toggleArtworkSave(artwork.artwork_id, user.user_id, !saved);
-        } catch (err) {
-            setSaved(saved); // revert on failure
-        }
     }
 
     async function handleListing() {
@@ -182,16 +170,7 @@ export default function ArtworkDetail({
                                 </Box>
 
                                 <Group gap="md">
-                                    {user?.user_id && (
-                                        <ActionIcon size="lg" radius="lg" variant={saved ? "filled" : "outline"}
-                                                    onClick={toggleSave}>
-                                            {saved ? (
-                                                <IconHeartFilled size={18}/>
-                                            ) : (
-                                                <IconHeart size={18}/>
-                                            )}
-                                        </ActionIcon>
-                                    )}
+                                    <SaveButton artworkID={artwork.artwork_id} initialSaved={artwork.saved} />
                                     {artwork.gallery && <Badge variant="filled" size="xl">{artwork.gallery}</Badge>}
                                     {artwork.medium && <Badge size="xl">{artwork.medium}</Badge>}
                                     {artwork.place_origin &&

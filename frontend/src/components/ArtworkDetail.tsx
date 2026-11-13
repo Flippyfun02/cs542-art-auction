@@ -79,8 +79,8 @@ export default function ArtworkDetail({
 
     const canEditPrice =
         user?.role === "Seller" &&
-        artwork.seller_id != null &&
-        String(user.user_id) === String(artwork.seller_id);
+        !artwork.sold &&
+        (artwork.seller_id == null || String(artwork.seller_id) === String(user.user_id));
 
     function handlePriceChange(value: number | string) {
         // NumberInput can fire onChange when it reformats a value we set ourselves
@@ -170,7 +170,7 @@ export default function ArtworkDetail({
                                 </Box>
 
                                 <Group gap="md">
-                                    <SaveButton artworkID={artwork.artwork_id} initialSaved={artwork.saved} />
+                                    <SaveButton artworkID={artwork.artwork_id} initialSaved={artwork.saved}/>
                                     {artwork.gallery && <Badge variant="filled" size="xl">{artwork.gallery}</Badge>}
                                     {artwork.medium && <Badge size="xl">{artwork.medium}</Badge>}
                                     {artwork.place_origin &&

@@ -20,7 +20,8 @@ supabase: Client = create_client(os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],  # Vite's default port
+    # Vite uses the next port when its default port is occupied.
+    allow_origins=["http://localhost:5173", "http://localhost:5174"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -122,6 +123,7 @@ class Artwork(BaseModel):
     price: float | None = None
     seller_name: str | None = None
     seller_id: str | None = None
+    sold: bool | None = None
     saved: bool | None = None
 
 
@@ -155,6 +157,7 @@ def query_to_artwork(r: dict):
         seller_name=full_name(listing.get("seller")),
         seller_id=listing.get("seller_id"),
         saved=r.get("saved") or None,
+        sold=r.get("buyer_id") is not None,
     )
 
 
@@ -248,7 +251,7 @@ async def unsave_artwork(artwork_id: str, user_id: str):
 @app.get("/artwork/{artwork_id}")
 async def get_artwork_by_id(artwork_id: str, user_id: str | None = None):
     res = supabase.table("artwork").select(
-        "*, artist(artist_name), gallery(gallery_title), listing(seller_id, seller(first_name, last_name), price), buyer_saves_artwork(buyer_id)"
+        "*, artist(artist_name), gallery(gallery_title), listing(seller_id, seller(first_name, last_name), price, buyer_id), buyer_saves_artwork(buyer_id)"
     ).eq("artwork_id", artwork_id).limit(1).execute()
     if not res.data:
         raise HTTPException(status_code=404, detail="Artwork not found")
@@ -511,18 +514,23 @@ def purchase_listing(data: PurchaseRequest):
 
 # the purchase history of buyers
 @app.get("/buyer/{buyer_id}/purchases")
-def get_buyer_purchases(buyer_id: str):
+def get_buyer_purchases(buyer_id: str, page: int = Query(1, ge=1), page_size: int = Query(100, ge=1, le=100)):
     response = supabase.table("listing") \
-        .select("*, artwork(title, thumbnail), seller(user_id)") \
+        .select("*, artwork(*, artist(artist_name), gallery(gallery_title))") \
         .eq("buyer_id", buyer_id) \
         .order("purchase_time", desc=True) \
+        .order("artwork_id") \
+        .range((page - 1) * page_size, page * page_size - 1) \
         .execute()
 
     results = []
     for row in response.data:
-        art = row.get("artwork", {})
+        art = row.get("artwork")
+        if not art:
+            raise HTTPException(status_code=500, detail="Purchased artwork was not found")
         title = art.get("title") if art else None
         results.append({
+            **query_to_artwork(art).model_dump(),
             "artwork_id": row["artwork_id"],
             "seller_id": row["seller_id"],
             "price": row["price"],

@@ -63,7 +63,7 @@ export default function App() {
 
     function renderPage() {
         if (pathname === "/seller/profile" || (pathname === "/buyer/profile" && user?.role === "Seller")) {
-            if (user?.role === "Seller") return <SellerProfile key={user.user_id} account={user} onBrowse={goHome} />;
+            if (user?.role === "Seller") return <SellerProfile key={user.user_id} account={user} onBrowse={goHome} onListingSelect={openListing} />;
             return <Text role="alert">Please sign in with a seller account to view your seller profile.</Text>;
         }
         if (pathname === "/buyer/profile") {

@@ -337,6 +337,41 @@ def get_active_listings(page: int = 1, page_size: int = 10):
 
     return listings
 
+@app.get("/seller/{seller_id}/listings", response_model=list[Artwork])
+def get_seller_listings(seller_id: str):
+    rows = (
+        supabase.table("listing")
+        .select("artwork_id, seller_id, price, listing_time")
+        .eq("seller_id", seller_id)
+        .is_("buyer_id", "null")          # active (unsold) listings only
+        .order("listing_time", desc=True)
+        .execute()
+        .data
+    )
+    if not rows:
+        return []
+
+    artwork_rows = (
+        supabase.table("artwork")
+        .select("*, artist(artist_name), gallery(gallery_title)")
+        .in_("artwork_id", [r["artwork_id"] for r in rows])
+        .execute()
+        .data
+    )
+    by_id = {a["artwork_id"]: a for a in artwork_rows}
+
+    results = []
+    for r in rows:
+        art = by_id.get(r["artwork_id"])
+        if art is None:
+            continue
+        results.append(
+            query_to_artwork(art).model_copy(
+                update={"price": float(r["price"]), "seller_id": r["seller_id"]}
+            )
+        )
+    return results
+
 
 @app.get("/listings/active/{artwork_id}")
 def get_active_listing(artwork_id: str):

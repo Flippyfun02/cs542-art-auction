@@ -84,6 +84,7 @@ export default function App() {
                     userId={String(user.user_id)}
                     onBrowse={goHome}
                     onProfileUpdated={(firstName, lastName) => updateUser({firstName, lastName})}
+                    onArtworkSelect={openArtwork}
                 />
             );
         }

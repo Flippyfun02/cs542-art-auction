@@ -277,3 +277,10 @@ export function getSellerListings(sellerId: string, signal?: AbortSignal) {
         {signal}
     );
 }
+
+export function getBuyerPurchasedArtworks(userId: string, signal?: AbortSignal) {
+    return apiRequest<Artwork[]>(
+        `/buyer/${encodeURIComponent(userId)}/purchased_artworks`,
+        {signal}
+    );
+}

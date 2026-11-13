@@ -20,7 +20,7 @@ supabase: Client = create_client(os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],  # Vite's default port
+    allow_origins=["http://localhost:5173", "http://localhost:5174"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -444,7 +444,7 @@ def purchase_listing(data: PurchaseRequest):
 @app.get("/buyer/{buyer_id}/purchases")
 def get_buyer_purchases(buyer_id: str):
     response = supabase.table("listing") \
-        .select("*, artwork(title, thumbnail), seller(user_id)") \
+        .select("*, artwork(*, artist(artist_name), gallery(gallery_title))") \
         .eq("buyer_id", buyer_id) \
         .order("purchase_time", desc=True) \
         .execute()
@@ -454,6 +454,7 @@ def get_buyer_purchases(buyer_id: str):
         art = row.get("artwork", {})
         title = art.get("title") if art else None
         results.append({
+            **(query_to_artwork(art).model_dump() if art else {}),
             "artwork_id": row["artwork_id"],
             "seller_id": row["seller_id"],
             "price": row["price"],

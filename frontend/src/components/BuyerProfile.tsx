@@ -30,6 +30,7 @@ export default function BuyerProfile({
     const [artists, setArtists] = useState<ArtistResponse[]>([]);
     const [galleries, setGalleries] = useState<GalleryResponse[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadAttempt, setLoadAttempt] = useState(0);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
@@ -99,7 +100,7 @@ export default function BuyerProfile({
         return () => {
             active = false;
         };
-    }, [userId]);
+    }, [userId, loadAttempt]);
 
     function update<K extends keyof BuyerProfileData>(
         key: K,
@@ -219,7 +220,7 @@ setNotice("Your profile has been saved successfully.");
                     {error || "Could not load your buyer profile."}
                 </Alert>
                 <Button
-                    onClick={() => window.location.reload()}
+                    onClick={() => setLoadAttempt(attempt => attempt + 1)}
                     variant="default"
                 >
                     Try again

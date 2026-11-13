@@ -2,6 +2,20 @@ import type {Artwork, FilterOptions, Filters, ListingArtwork} from "../types.ts"
 
 const PORT = "http://localhost:8000";
 
+export async function getBuyerPurchases(buyerId: string, signal?: AbortSignal): Promise<Artwork[]> {
+    const response = await fetch(`${PORT}/buyer/${encodeURIComponent(buyerId)}/purchases`, {signal});
+    return parseResponse<Artwork[]>(response, "Could not load your purchases.");
+}
+
+export async function purchaseListing(artworkId: string, sellerId: string, buyerId: string) {
+    const response = await fetch(`${PORT}/listings/purchase`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({artwork_id: artworkId, seller_id: sellerId, buyer_id: buyerId}),
+    });
+    return parseResponse<{message: string}>(response, "Could not complete your purchase. Please try again.");
+}
+
 async function parseResponse<T>(response: Response, fallbackMessage: string): Promise<T> {
     if (!response.ok) {
         const errorData = await response.json().catch(() => null);
@@ -185,15 +199,30 @@ async function apiRequest<T>(
     path: string,
     init?: RequestInit
 ): Promise<T> {
-    const response = await fetch(`${PORT}${path}`, {
+    const options: RequestInit = {
         ...init,
         headers: {
             "Content-Type": "application/json",
             ...init?.headers,
         },
-    });
+    };
 
-    return parseResponse<T>(response, "Request failed");
+    // Retry only read requests after network failures during development reloads.
+    // Writes are never retried automatically because they may already have succeeded.
+    const attempts = (init?.method ?? "GET").toUpperCase() === "GET" ? 4 : 1;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+        let response: Response;
+        try {
+            response = await fetch(`${PORT}${path}`, options);
+        } catch (error) {
+            if (!(error instanceof TypeError) || options.signal?.aborted || attempt === attempts - 1) throw error;
+            await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+            continue;
+        }
+        return parseResponse<T>(response, "Request failed");
+    }
+
+    throw new Error("Could not connect to the server. Please try again.");
 }
 
 export function getBuyerProfile(userId: string) {

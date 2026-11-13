@@ -37,6 +37,7 @@ export default function BuyerProfile({
     const [artists, setArtists] = useState<ArtistResponse[]>([]);
     const [galleries, setGalleries] = useState<GalleryResponse[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadAttempt, setLoadAttempt] = useState(0);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
@@ -110,7 +111,7 @@ export default function BuyerProfile({
         return () => {
             active = false;
         };
-    }, [userId]);
+    }, [userId, loadAttempt]);
 
     // Separate effect so a failure here doesn't block the rest of the profile.
     // Must stay above the early returns below (hooks can't be conditional).
@@ -249,7 +250,7 @@ export default function BuyerProfile({
                     {error || "Could not load your buyer profile."}
                 </Alert>
                 <Button
-                    onClick={() => window.location.reload()}
+                    onClick={() => setLoadAttempt(attempt => attempt + 1)}
                     variant="default"
                 >
                     Try again

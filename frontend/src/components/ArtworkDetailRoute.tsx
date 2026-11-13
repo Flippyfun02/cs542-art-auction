@@ -3,6 +3,7 @@ import {Button, Center, Loader, Text} from "@mantine/core";
 import {getArtworkById} from "../services/api.ts";
 import type {Artwork} from "../types.ts";
 import ArtworkDetail from "./ArtworkDetail.tsx";
+import {useAuth} from "../services/AuthContext.tsx";
 
 type Props = {artworkId: string; onBack: () => void};
 
@@ -10,13 +11,14 @@ export default function ArtworkDetailRoute({artworkId, onBack}: Props) {
     const [artwork, setArtwork] = useState<Artwork | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const {user} = useAuth()
 
     useEffect(() => {
         const controller = new AbortController();
         setLoading(true);
         setError(null);
 
-        getArtworkById(artworkId, controller.signal)
+        getArtworkById(artworkId, user?.user_id, controller.signal)
             .then(setArtwork)
             .catch(err => {
                 if (controller.signal.aborted) return;
@@ -31,7 +33,7 @@ export default function ArtworkDetailRoute({artworkId, onBack}: Props) {
     }, [artworkId]);
 
     const loadArtwork = useCallback(async () => {
-        setArtwork(await getArtworkById(artworkId));
+        setArtwork(await getArtworkById(artworkId, user?.user_id));
     }, [artworkId]);
 
 useEffect(() => { loadArtwork(); }, [loadArtwork]);

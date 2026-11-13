@@ -1,14 +1,16 @@
-import {Card, NumberFormatter, Stack, Text} from "@mantine/core";
+import {Card, Group, NumberFormatter, Stack, Text} from "@mantine/core";
 import type {Artwork} from "../types";
 import ArtworkImage from "./ArtworkImage";
+import {SaveButton} from "./SaveArtworkButton.tsx";
 
 type Size = "sm" | "md" | "lg";
 
 type ArtworkCardProps = {
     artwork: Artwork;
     onSelect?: (artwork: Artwork) => void;
-    showPrice?: boolean
     size?: Size | null
+    showPrice?: boolean
+    showSave?: boolean
 };
 
 const dimensions: Record<Size, { card: number; image: number }> = {
@@ -17,13 +19,12 @@ const dimensions: Record<Size, { card: number; image: number }> = {
     lg: {card: 480, image: 405},
 };
 
-export default function ArtworkCard({artwork, onSelect, showPrice = false, size = null}: ArtworkCardProps) {
+export default function ArtworkCard({artwork, onSelect, size=null, showPrice=false, showSave=false}: ArtworkCardProps) {
     const dims = size ? dimensions[size] : undefined;
 
     return (
         <Card
-            component="button"
-            type="button"
+            component="div"
             className="artwork-card"
             shadow="sm"
             padding={0}
@@ -39,9 +40,17 @@ export default function ArtworkCard({artwork, onSelect, showPrice = false, size 
                 title={artwork.title}
                 className="artwork-card-image"
                 height={dims?.image}
+                fit="cover"
             />
             <Stack className="artwork-card-copy" gap={4} p="md" ta="left">
-                <Text fw={600} size="lg" lineClamp={2}>{artwork.title}</Text>
+                <Group justify="space-between" align="flex-start" wrap="nowrap">
+                    <Text fw={600} size="lg" lineClamp={2} style={{flex: 1, minWidth: 0}}>
+                        {artwork.title}
+                    </Text>
+                    {showSave && (
+                        <SaveButton artworkID={artwork.artwork_id} initialSaved={artwork.saved}/>
+                    )}
+                </Group>
                 {/*<Text fw={700} size="xl">{currencyFormatter.format(artwork.price)}</Text>*/}
                 {showPrice && artwork.price != null && (
                     <NumberFormatter

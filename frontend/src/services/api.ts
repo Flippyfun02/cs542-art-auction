@@ -2,6 +2,16 @@ import type {Artwork, FilterOptions, Filters, ListingArtwork} from "../types.ts"
 
 const PORT = "http://localhost:8000";
 
+export async function getBuyerPurchases(buyerId: string, signal?: AbortSignal): Promise<Artwork[]> {
+    const purchases: Artwork[] = [];
+    for (let page = 1; ; page++) {
+        const response = await fetch(`${PORT}/buyer/${encodeURIComponent(buyerId)}/purchases?page=${page}&page_size=100`, {signal});
+        const items = await parseResponse<Artwork[]>(response, "Could not load purchased listings.");
+        purchases.push(...items);
+        if (items.length < 100) return purchases;
+    }
+}
+
 async function parseResponse<T>(response: Response, fallbackMessage: string): Promise<T> {
     if (!response.ok) {
         const errorData = await response.json().catch(() => null);

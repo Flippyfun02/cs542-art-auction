@@ -15,6 +15,7 @@ import BuyerProfile from "./components/BuyerProfile.tsx";
 // import {useBuyerProfile} from "./hooks/useBuyerProfile.ts";
 import SellerProfile from "./components/SellerProfile.tsx";
 import Listings from "./components/Listings.tsx";
+import PurchaseListings from "./components/PurchaseListings.tsx";
 import ForYou from "./components/ForYou.tsx"
 import ListingDetailRoute from "./components/ListingDetailRoute.tsx";
 import {useAuth} from "./services/AuthContext.tsx";
@@ -48,6 +49,11 @@ export default function App() {
         navigate(`/listings/artwork/${encodeURIComponent(artworkId)}`);
 
     function renderPage() {
+        if (pathname === "/buyer/purchases") {
+            if (user?.role !== "Buyer") return <Text role="alert">Please sign in with a buyer account to view your purchases.</Text>;
+            return <PurchaseListings key={user.user_id} buyerId={String(user.user_id)}
+                onBack={() => navigate("/buyer/profile")} onArtworkSelect={openArtwork} />;
+        }
         if (pathname === "/seller/profile" || (pathname === "/buyer/profile" && user?.role === "Seller")) {
             if (user?.role === "Seller") return <SellerProfile key={user.user_id} account={user} onBrowse={goHome} />;
             return <Text role="alert">Please sign in with a seller account to view your seller profile.</Text>;
@@ -69,6 +75,7 @@ export default function App() {
                 <BuyerProfile
                     userId={String(user.user_id)}
                     onBrowse={goHome}
+                    onPurchases={() => navigate("/buyer/purchases")}
                     onProfileUpdated={(firstName, lastName) => updateUser({firstName, lastName})}
                 />
             );

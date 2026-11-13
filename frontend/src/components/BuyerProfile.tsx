@@ -9,12 +9,14 @@ import "../styles/BuyerProfile.css";
 type Props = {
     userId: string;
     onBrowse: () => void;
+    onPurchases: () => void;
     onProfileUpdated: (firstName: string, lastName: string) => void;
 };
 
 export default function BuyerProfile({
     userId,
     onBrowse,
+    onPurchases,
     onProfileUpdated,
 }: Props) {
     const [draft, setDraft] = useState<BuyerProfileData>({
@@ -335,6 +337,11 @@ setNotice("Your profile has been saved successfully.");
                 </Grid.Col>
 
                 <Grid.Col span={{ base: 12, md: 8 }}>
+                    <Paper withBorder radius="lg" p="xl" mb="lg">
+                        <Title order={2} size="h3">Purchase Listing</Title>
+                        <Text c="dimmed" size="sm" my="md">View the artworks you have purchased.</Text>
+                        <Button onClick={onPurchases}>View purchased listings</Button>
+                    </Paper>
                     <form onSubmit={save}>
                         <Stack gap="lg">
                             <Paper withBorder radius="lg" p="xl">

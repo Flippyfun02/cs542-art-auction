@@ -1,16 +1,18 @@
 import {useEffect, useState} from "react";
 import {getActiveListings} from "../services/api.ts";
 import type {Artwork} from "../types.ts";
+import {useAuth} from "../services/AuthContext.tsx";
 
 export function useActiveListings() {
     const [listings, setListings] = useState<Artwork[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const {user} = useAuth()
 
     useEffect(() => {
         const controller = new AbortController();
 
-        getActiveListings(controller.signal)
+        getActiveListings(user?.user_id, controller.signal)
             .then(data => {
                 if (controller.signal.aborted) return;
                 setListings(data);

@@ -88,15 +88,21 @@ export async function toggleArtworkSave(artworkID: string | number, userID: stri
     return response.json();
 }
 
-export async function getActiveListings(signal?: AbortSignal): Promise<Artwork[]> {
+export async function getActiveListings(
+    userId?: string,
+    signal?: AbortSignal,
+): Promise<Artwork[]> {
     const pageSize = 100;
     const listings: Artwork[] = [];
 
     for (let page = 1; ; page += 1) {
-        const response = await fetch(
-            `${PORT}/listings/active?page=${page}&page_size=${pageSize}`,
-            {signal},
-        );
+        const params = new URLSearchParams({
+            page: String(page),
+            page_size: String(pageSize),
+        });
+        if (userId) params.set("user_id", userId);
+
+        const response = await fetch(`${PORT}/listings/active?${params}`, {signal});
         const pageListings = await parseResponse<Artwork[]>(
             response,
             "Could not fetch active listings",

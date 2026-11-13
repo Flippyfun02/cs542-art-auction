@@ -155,7 +155,7 @@ def query_to_artwork(r: dict):
         price=listing.get("price"),
         seller_name=full_name(listing.get("seller")),
         seller_id=listing.get("seller_id"),
-        saved=r.get("saved") or None,
+        saved=r.get("saved"),
         sold=r.get("buyer_id") is not None,
     )
 
@@ -182,13 +182,11 @@ async def get_artwork(filters: Annotated[Filter, Query()]):
         if filters.origin:
             q = q.in_("place_origin", filters.origin)
 
-        rows = (
+        q = (
             q.gte("year_made", filters.year_min)
             .lte("year_made", filters.year_max)
             .order(filters.sort)
             .order("artwork_id")
-            .execute()
-            .data
         )
 
         # check if artwork is saved by the user
@@ -287,7 +285,7 @@ class PurchaseRequest(BaseModel):
 
 # get the list of sales
 @app.get("/listings/active", response_model=list[Artwork])
-def get_active_listings(page: int = 1, page_size: int = 10):
+def get_active_listings(page: int = 1, page_size: int = 10, user_id: str | None = None):
     start = (page - 1) * page_size
     end = start + page_size - 1
 
@@ -310,6 +308,18 @@ def get_active_listings(page: int = 1, page_size: int = 10):
     )
     artworks_by_id = {row["artwork_id"]: row for row in artwork_response.data}
 
+    # check which of these artworks are saved by the user
+    saved_ids: set = set()
+    if user_id:
+        saves = (
+            supabase.table("buyer_saves_artwork")
+            .select("artwork_id")
+            .eq("buyer_id", user_id)
+            .in_("artwork_id", artwork_ids)
+            .execute()
+        )
+        saved_ids = {s["artwork_id"] for s in saves.data}
+
     listings = []
     for row in response.data:
         artwork_row = artworks_by_id.get(row["artwork_id"])
@@ -318,7 +328,9 @@ def get_active_listings(page: int = 1, page_size: int = 10):
                 status_code=500,
                 detail=f"Artwork {row['artwork_id']} for active listing was not found",
             )
-        artwork = query_to_artwork(artwork_row)
+        artwork = query_to_artwork(
+            {**artwork_row, "saved": (row["artwork_id"] in saved_ids) if user_id else None}
+        )
         listings.append(
             artwork.model_copy(
                 update={

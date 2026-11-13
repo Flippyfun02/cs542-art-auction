@@ -30,10 +30,15 @@ export default function AppShellLayout({
     const [opened, { toggle, close }] = useDisclosure();
 
     function isActive(path: string) {
-        if (path === "/") {
-            return pathname === "/" || pathname.startsWith("/artwork/");
+        // On an artwork page, highlight the tab the user came from
+        if (pathname.startsWith("/artwork/")) {
+            const from: string = window.history.state?.from ?? "/";
+            const origin =
+                NAV_ITEMS.find((item) => item.path !== "/" && from.startsWith(item.path))?.path ?? "/";
+            return path === origin;
         }
 
+        if (path === "/") return pathname === "/";
         return pathname.startsWith(path);
     }
 

@@ -40,6 +40,7 @@ export default function ArtworkCard({artwork, onSelect, size=null, showPrice=fal
                 title={artwork.title}
                 className="artwork-card-image"
                 height={dims?.image}
+                fit="cover"
             />
             <Stack className="artwork-card-copy" gap={4} p="md" ta="left">
                 <Group justify="space-between" align="flex-start" wrap="nowrap">

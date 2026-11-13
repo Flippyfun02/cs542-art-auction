@@ -18,7 +18,8 @@ supabase: Client = create_client(os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],  # Vite's default port
+    # Vite uses the next port when its default port is occupied.
+    allow_origins=["http://localhost:5173", "http://localhost:5174"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -363,18 +364,23 @@ def purchase_listing(data: PurchaseRequest):
 
 # the purchase history of buyers
 @app.get("/buyer/{buyer_id}/purchases")
-def get_buyer_purchases(buyer_id: str):
+def get_buyer_purchases(buyer_id: str, page: int = Query(1, ge=1), page_size: int = Query(100, ge=1, le=100)):
     response = supabase.table("listing") \
-        .select("*, artwork(title, thumbnail), seller(user_id)") \
+        .select("*, artwork(*, artist(artist_name), gallery(gallery_title))") \
         .eq("buyer_id", buyer_id) \
         .order("purchase_time", desc=True) \
+        .order("artwork_id") \
+        .range((page - 1) * page_size, page * page_size - 1) \
         .execute()
 
     results = []
     for row in response.data:
-        art = row.get("artwork", {})
+        art = row.get("artwork")
+        if not art:
+            raise HTTPException(status_code=500, detail="Purchased artwork was not found")
         title = art.get("title") if art else None
         results.append({
+            **query_to_artwork(art).model_dump(),
             "artwork_id": row["artwork_id"],
             "seller_id": row["seller_id"],
             "price": row["price"],

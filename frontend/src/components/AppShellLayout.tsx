@@ -28,6 +28,9 @@ export default function AppShellLayout({
     children,
 }: AppShellLayoutProps) {
     const [opened, { toggle, close }] = useDisclosure();
+    const navItems = NAV_ITEMS.filter(
+    (item) => !(item.path === "/for-you" && user?.role === "Seller")
+    );
 
     function isActive(path: string) {
         // On an artwork page, highlight the tab the user came from
@@ -81,7 +84,7 @@ export default function AppShellLayout({
                         </Title>
 
                         <Group gap="xs" visibleFrom="sm">
-                            {NAV_ITEMS.map((item) => (
+                            {navItems.map((item) => (
                                 <Button
                                     key={item.path}
                                     size="md"
@@ -201,7 +204,7 @@ export default function AppShellLayout({
                     />
                 )}
 
-                {NAV_ITEMS.map((item) => (
+                {navItems.map((item) => (
                     <NavLink
                         key={item.path}
                         label={item.label}

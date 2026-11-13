@@ -1,7 +1,7 @@
 import {useEffect, useState} from "react";
 import {Alert, Avatar, Badge, Button, Divider, Grid, Group, Loader, MultiSelect, NumberInput, Paper, SimpleGrid, Stack, Text, TextInput, Title} from "@mantine/core";
 import {Carousel} from "@mantine/carousel";
-import {IconArrowLeft, IconCheck, IconDeviceFloppy, IconHeart, IconPalette, IconShoppingBag, IconUser, IconWallet} from "@tabler/icons-react";
+import {IconArrowLeft, IconCheck, IconDeviceFloppy, IconHeart, IconPalette, IconShoppingBag, IconUser, IconWallet, IconCashBanknote} from "@tabler/icons-react";
 import {getBuyerProfile, getBuyerBudget, getBuyerArtists, getBuyerGalleries, getBuyerPurchasedArtworks, getArtists, getGalleries, updateBuyerProfile, updateBuyerPreferences} from "../services/api"
 import type {ArtistResponse, GalleryResponse} from "../services/api";
 import type {Artwork} from "../types";
@@ -266,6 +266,8 @@ export default function BuyerProfile({
         currency: "USD",
     });
 
+    const totalSpent = purchased.reduce((sum, item) => sum + (item.price ?? 0), 0);
+
     return (
         <Stack gap="xl" className="buyer-profile">
             <div>
@@ -358,6 +360,15 @@ export default function BuyerProfile({
                                         ? "Loading purchases..."
                                         : `${purchased.length} purchased artworks`}
                                 </Text>
+                            </Group>
+                            <Group gap="sm">
+                                <IconCashBanknote size={20} />
+                                <div>
+                                    <Text size="xs" c="dimmed">Total spent (USD)</Text>
+                                    <Text fw={600}>
+                                        {purchasedLoading ? "—" : currency.format(totalSpent)}
+                                    </Text>
+                                </div>
                             </Group>
                         </Stack>
 

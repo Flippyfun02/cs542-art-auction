@@ -5,21 +5,30 @@ import type {Artwork} from "../types.ts";
 import ArtworkDetail from "./ArtworkDetail.tsx";
 import {useAuth} from "../services/AuthContext.tsx";
 
-type Props = {artworkId: string; onBack: () => void};
+type Props = {artworkId: string; onBack: () => void; backLabel?: string};
 
-export default function ArtworkDetailRoute({artworkId, onBack}: Props) {
+export default function ArtworkDetailRoute({artworkId, onBack, backLabel}: Props) {
     const [artwork, setArtwork] = useState<Artwork | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const {user} = useAuth()
+    const {user} = useAuth();
+    const userId = user?.user_id;
 
+    const fetchArtwork = useCallback(
+        (signal?: AbortSignal) => getArtworkById(artworkId, userId, signal),
+        [artworkId, userId],
+    );
+
+    // Initial load, and reload when the artwork or the signed-in user changes
     useEffect(() => {
         const controller = new AbortController();
         setLoading(true);
         setError(null);
 
-        getArtworkById(artworkId, user?.user_id, controller.signal)
-            .then(setArtwork)
+        fetchArtwork(controller.signal)
+            .then(data => {
+                if (!controller.signal.aborted) setArtwork(data);
+            })
             .catch(err => {
                 if (controller.signal.aborted) return;
                 console.error(err);
@@ -30,13 +39,13 @@ export default function ArtworkDetailRoute({artworkId, onBack}: Props) {
             });
 
         return () => controller.abort();
-    }, [artworkId]);
+    }, [fetchArtwork]);
 
-    const loadArtwork = useCallback(async () => {
-        setArtwork(await getArtworkById(artworkId, user?.user_id));
-    }, [artworkId]);
-
-useEffect(() => { loadArtwork(); }, [loadArtwork]);
+    // Used by ArtworkDetail after listing/updating. It doesn't touch `loading`,
+    // so the page doesn't flash a spinner or unmount and lose its success message.
+    const refresh = useCallback(async () => {
+        setArtwork(await fetchArtwork());
+    }, [fetchArtwork]);
 
     if (loading) return <Center py="xl"><Loader aria-label="Loading artwork" /></Center>;
     if (error) return <Text role="alert" c="red">{error}</Text>;
@@ -50,5 +59,5 @@ useEffect(() => { loadArtwork(); }, [loadArtwork]);
             </Center>
         );
     }
-    return <ArtworkDetail artwork={artwork} onBack={onBack} onRefresh={loadArtwork}/>;
+    return <ArtworkDetail artwork={artwork} onBack={onBack} backLabel={backLabel} onRefresh={refresh} />;
 }

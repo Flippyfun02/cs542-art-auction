@@ -280,3 +280,17 @@ export function getBuyerSavedArtworks(userId: string, signal?: AbortSignal) {
         {signal}
     );
 }
+
+export function getSellerListings(sellerId: string, signal?: AbortSignal) {
+    return apiRequest<Artwork[]>(
+        `/seller/${encodeURIComponent(sellerId)}/listings`,
+        {signal}
+    );
+}
+
+export function getBuyerPurchasedArtworks(userId: string, signal?: AbortSignal) {
+    return apiRequest<Artwork[]>(
+        `/buyer/${encodeURIComponent(userId)}/purchased_artworks`,
+        {signal}
+    );
+}

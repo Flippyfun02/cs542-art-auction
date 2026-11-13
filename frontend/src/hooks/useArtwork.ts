@@ -1,11 +1,13 @@
 import {useEffect, useState} from "react";
 import {getArtwork} from "../services/api.ts";
 import type {Artwork, Filters} from "../types.ts";
+import {useAuth} from "../services/AuthContext.tsx";
 
 export function useArtwork(filters: Filters, enabled = true) {
     const [artwork, setArtwork] = useState<Artwork[]>([]);
     const [loading, setLoading] = useState(enabled);
     const [error, setError] = useState<string | null>(null);
+    const {user} = useAuth()
 
     useEffect(() => {
         if (!enabled) {
@@ -18,7 +20,7 @@ export function useArtwork(filters: Filters, enabled = true) {
         const controller = new AbortController();
         setLoading(true);
 
-        getArtwork(filters, controller.signal)
+        getArtwork(filters, user?.user_id, controller.signal)
             .then(data => {
                 if (controller.signal.aborted) return;
                 setArtwork(data);

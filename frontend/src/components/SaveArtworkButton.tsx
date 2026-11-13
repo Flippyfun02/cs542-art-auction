@@ -29,7 +29,10 @@ export function SaveButton({ artworkID, initialSaved }: { artworkID: string | nu
             size="lg"
             radius="lg"
             variant={saved ? "filled" : "outline"}
-            onClick={toggleSave}
+            onClick={(e) => {
+                e.stopPropagation(); // don't trigger the card's onClick
+                toggleSave(e);
+            }}
             style={{ flexShrink: 0 }}
         >
             {saved ? <IconHeartFilled size={18} /> : <IconHeart size={18} />}

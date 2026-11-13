@@ -29,17 +29,18 @@ function buildArtworkParams(filters: Filters): URLSearchParams {
     return params;
 }
 
-export async function getArtwork(filters: Filters, signal?: AbortSignal) {
-    const response = await fetch(`${PORT}/artwork?${buildArtworkParams(filters)}`, {
-        signal,
-        method: "GET",
-        headers: {"Content-Type": "application/json"},
-    });
-    return parseResponse<Artwork[]>(response, "Could not fetch artwork")
+export async function getArtwork(filters: Filters, userID?: string, signal?: AbortSignal) {
+    const params = buildArtworkParams(filters);
+    if (userID) params.set("user_id", userID);
+
+    const response = await fetch(`${PORT}/artwork?${params}`, { signal });
+    return parseResponse<Artwork[]>(response, "Could not fetch artwork");
 }
 
-export async function getArtworkById(id: string | number, signal?: AbortSignal) {
-    const response = await fetch(`${PORT}/artwork/${encodeURIComponent(String(id))}`, {signal});
+export async function getArtworkById(id: string | number, userID?: string, signal?: AbortSignal) {
+    const url = `${PORT}/artwork/${encodeURIComponent(String(id))}` +
+        (userID ? `?user_id=${encodeURIComponent(userID)}` : "");
+    const response = await fetch(url, {signal});
     if (response.status === 404) return null;
     return parseResponse<Artwork>(response, `Could not fetch artwork ${id}`);
 }

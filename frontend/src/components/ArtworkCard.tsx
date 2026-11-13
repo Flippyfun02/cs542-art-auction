@@ -23,8 +23,7 @@ export default function ArtworkCard({artwork, onSelect, showPrice = false, size 
 
     return (
         <Card
-            component="button"
-            type="button"
+            component="div"
             className="artwork-card"
             shadow="sm"
             padding={0}

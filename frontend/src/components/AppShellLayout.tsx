@@ -28,12 +28,20 @@ export default function AppShellLayout({
     children,
 }: AppShellLayoutProps) {
     const [opened, { toggle, close }] = useDisclosure();
+    const navItems = NAV_ITEMS.filter(
+    (item) => !(item.path === "/for-you" && user?.role === "Seller")
+    );
 
     function isActive(path: string) {
-        if (path === "/") {
-            return pathname === "/" || pathname.startsWith("/artwork/");
+        // On an artwork page, highlight the tab the user came from
+        if (pathname.startsWith("/artwork/")) {
+            const from: string = window.history.state?.from ?? "/";
+            const origin =
+                NAV_ITEMS.find((item) => item.path !== "/" && from.startsWith(item.path))?.path ?? "/";
+            return path === origin;
         }
 
+        if (path === "/") return pathname === "/";
         return pathname.startsWith(path);
     }
 
@@ -76,7 +84,7 @@ export default function AppShellLayout({
                         </Title>
 
                         <Group gap="xs" visibleFrom="sm">
-                            {NAV_ITEMS.map((item) => (
+                            {navItems.map((item) => (
                                 <Button
                                     key={item.path}
                                     size="md"
@@ -196,7 +204,7 @@ export default function AppShellLayout({
                     />
                 )}
 
-                {NAV_ITEMS.map((item) => (
+                {navItems.map((item) => (
                     <NavLink
                         key={item.path}
                         label={item.label}

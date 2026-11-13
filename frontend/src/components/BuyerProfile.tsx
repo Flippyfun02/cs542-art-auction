@@ -1,21 +1,28 @@
-import {useEffect, useState } from "react";
-import {Alert, Avatar, Badge, Button, Divider, Grid, Group, MultiSelect, NumberInput, Paper, SimpleGrid, Stack, Text, TextInput, Title} from "@mantine/core";
-import {IconArrowLeft, IconCheck, IconDeviceFloppy, IconHeart, IconPalette, IconUser, IconWallet} from "@tabler/icons-react";
-import {getBuyerProfile, getBuyerBudget, getBuyerArtists, getBuyerGalleries, getArtists, getGalleries, updateBuyerProfile, updateBuyerPreferences} from "../services/api"
+import {useEffect, useState} from "react";
+import {Alert, Avatar, Badge, Button, Divider, Grid, Group, Loader, MultiSelect, NumberInput, Paper, SimpleGrid, Stack, Text, TextInput, Title} from "@mantine/core";
+import {Carousel} from "@mantine/carousel";
+import {IconArrowLeft, IconCheck, IconDeviceFloppy, IconHeart, IconPalette, IconShoppingBag, IconUser, IconWallet} from "@tabler/icons-react";
+import {getBuyerProfile, getBuyerBudget, getBuyerArtists, getBuyerGalleries, getBuyerPurchasedArtworks, getArtists, getGalleries, updateBuyerProfile, updateBuyerPreferences} from "../services/api"
 import type {ArtistResponse, GalleryResponse} from "../services/api";
-import type { BuyerProfileData } from "../hooks/useBuyerProfile";
+import type {Artwork} from "../types";
+import type {BuyerProfileData} from "../hooks/useBuyerProfile";
+import ArtworkCard from "./ArtworkCard";
 import "../styles/BuyerProfile.css";
 
 type Props = {
     userId: string;
     onBrowse: () => void;
+    onPurchases: () => void;
     onProfileUpdated: (firstName: string, lastName: string) => void;
+    onArtworkSelect: (artwork: Artwork) => void;
 };
 
 export default function BuyerProfile({
     userId,
     onBrowse,
+    onPurchases,
     onProfileUpdated,
+    onArtworkSelect,
 }: Props) {
     const [draft, setDraft] = useState<BuyerProfileData>({
         firstName: "",
@@ -34,6 +41,10 @@ export default function BuyerProfile({
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
+
+    const [purchased, setPurchased] = useState<Artwork[]>([]);
+    const [purchasedLoading, setPurchasedLoading] = useState(true);
+    const [purchasedError, setPurchasedError] = useState("");
 
     const dirty = saved !== null &&
         JSON.stringify(draft) !== JSON.stringify(saved);
@@ -101,6 +112,25 @@ export default function BuyerProfile({
             active = false;
         };
     }, [userId, loadAttempt]);
+
+    // Separate effect so a failure here doesn't block the rest of the profile.
+    // Must stay above the early returns below (hooks can't be conditional).
+    useEffect(() => {
+        const controller = new AbortController();
+        setPurchasedLoading(true);
+        setPurchasedError("");
+
+        getBuyerPurchasedArtworks(userId, controller.signal)
+            .then(data => {if (!controller.signal.aborted) setPurchased(data);})
+            .catch(err => {
+                if (!controller.signal.aborted) {
+                    setPurchasedError(err instanceof Error ? err.message : "Could not load your purchases.");
+                }
+            })
+            .finally(() => {if (!controller.signal.aborted) setPurchasedLoading(false);});
+
+        return () => controller.abort();
+    }, [userId]);
 
     function update<K extends keyof BuyerProfileData>(
         key: K,
@@ -190,7 +220,7 @@ export default function BuyerProfile({
             // Update the name displayed in the application header.
             onProfileUpdated(next.firstName, next.lastName);
 
-setNotice("Your profile has been saved successfully.");
+            setNotice("Your profile has been saved successfully.");
         } catch (err) {
             setError(
                 err instanceof Error
@@ -322,6 +352,15 @@ setNotice("Your profile has been saved successfully.");
                                     {draft.galleries.length} favorite galleries
                                 </Text>
                             </Group>
+
+                            <Group gap="sm">
+                                <IconShoppingBag size={20} />
+                                <Text size="sm">
+                                    {purchasedLoading
+                                        ? "Loading purchases..."
+                                        : `${purchased.length} purchased artworks`}
+                                </Text>
+                            </Group>
                         </Stack>
 
                         <Button
@@ -336,6 +375,11 @@ setNotice("Your profile has been saved successfully.");
                 </Grid.Col>
 
                 <Grid.Col span={{ base: 12, md: 8 }}>
+                    <Paper withBorder radius="lg" p="xl" mb="lg">
+                        <Title order={2} size="h3">Purchase Listing</Title>
+                        <Text c="dimmed" size="sm" my="md">View the artworks you have purchased.</Text>
+                        <Button onClick={onPurchases}>View purchased listings</Button>
+                    </Paper>
                     <form onSubmit={save}>
                         <Stack gap="lg">
                             <Paper withBorder radius="lg" p="xl">
@@ -395,7 +439,8 @@ setNotice("Your profile has been saved successfully.");
                                             "email",
                                             event.currentTarget.value
                                         )
-                                    }readOnly
+                                    }
+                                    readOnly
                                 />
                             </Paper>
 
@@ -533,6 +578,56 @@ setNotice("Your profile has been saved successfully.");
                     </form>
                 </Grid.Col>
             </Grid>
+
+            <Paper withBorder radius="lg" p="xl">
+                <Group gap="sm" mb="xs">
+                    <IconShoppingBag size={22} />
+                    <Title order={2} size="h3">
+                        Purchased artwork
+                    </Title>
+                </Group>
+
+                <Text size="sm" c="dimmed" mb="lg">
+                    Pieces you've bought. Select one to view its details.
+                </Text>
+
+                {purchasedError ? (
+                    <Alert color="red" role="alert">
+                        {purchasedError}
+                    </Alert>
+                ) : purchasedLoading ? (
+                    <Group role="status" gap="sm">
+                        <Loader size="sm" />
+                        <Text size="sm" c="dimmed">Loading purchases...</Text>
+                    </Group>
+                ) : purchased.length === 0 ? (
+                    <Text size="sm" c="dimmed">
+                        You haven't purchased any artwork yet.
+                    </Text>
+                ) : (
+                    <Carousel
+                        withIndicators
+                        slideSize={{ base: "100%", sm: "50%", md: "33.33%" }}
+                        slideGap="xs"
+                        emblaOptions={{
+                            loop: purchased.length > 3,
+                            align: "start",
+                            slidesToScroll: 1,
+                        }}
+                    >
+                        {purchased.map(item => (
+                            <Carousel.Slide key={item.artwork_id}>
+                                <ArtworkCard
+                                    artwork={item}
+                                    size="md"
+                                    showPrice
+                                    onSelect={onArtworkSelect}
+                                />
+                            </Carousel.Slide>
+                        ))}
+                    </Carousel>
+                )}
+            </Paper>
         </Stack>
     );
 }

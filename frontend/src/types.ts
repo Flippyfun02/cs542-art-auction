@@ -29,6 +29,7 @@ export type Artwork = {
     price?: number | null;
     seller_id: string | null;
     seller_name?: string | null;
+    sold?: boolean
 
     saved: boolean;
 }

@@ -15,6 +15,7 @@ import BuyerProfile from "./components/BuyerProfile.tsx";
 // import {useBuyerProfile} from "./hooks/useBuyerProfile.ts";
 import SellerProfile from "./components/SellerProfile.tsx";
 import Listings from "./components/Listings.tsx";
+import PurchaseListings from "./components/PurchaseListings.tsx";
 import ForYou from "./components/ForYou.tsx"
 import ListingDetailRoute from "./components/ListingDetailRoute.tsx";
 import PurchaseListings from "./components/PurchaseListings.tsx";
@@ -38,11 +39,25 @@ export default function App() {
 
     function navigate(path: string) {
         if (path === window.location.pathname) return;
-        window.history.pushState({}, "", path);
+        window.history.pushState({ from: window.location.pathname }, "", path);
         setPathname(path);
     }
 
     const goHome = () => navigate("/");
+    const goBack = () => {
+        if (window.history.state?.from) {
+            window.history.back();
+        }else {
+            goHome();
+        }
+    };
+
+    const backLabels: Record<string, string> = {
+    "/for-you": "Back to For You",
+    "/listings": "Back to Listings",
+    };
+    const backLabel = backLabels[window.history.state?.from] ?? "Back to Collection";
+
     const openArtwork = (item: Artwork) =>
         navigate(`/artwork/${encodeURIComponent(item.artwork_id)}`);
     const openListing = (artworkId: string) =>
@@ -55,7 +70,7 @@ export default function App() {
                 onBack={() => navigate("/buyer/profile")} onArtworkSelect={openArtwork} />;
         }
         if (pathname === "/seller/profile" || (pathname === "/buyer/profile" && user?.role === "Seller")) {
-            if (user?.role === "Seller") return <SellerProfile key={user.user_id} account={user} onBrowse={goHome} />;
+            if (user?.role === "Seller") return <SellerProfile key={user.user_id} account={user} onBrowse={goHome} onListingSelect={openListing} />;
             return <Text role="alert">Please sign in with a seller account to view your seller profile.</Text>;
         }
         if (pathname === "/buyer/profile") {
@@ -75,7 +90,9 @@ export default function App() {
                 <BuyerProfile
                     userId={String(user.user_id)}
                     onBrowse={goHome}
+                    onPurchases={() => navigate("/buyer/purchases")}
                     onProfileUpdated={(firstName, lastName) => updateUser({firstName, lastName})}
+                    onArtworkSelect={openArtwork}
                 />
             );
         }
@@ -96,7 +113,8 @@ export default function App() {
             return (
                 <ArtworkDetailRoute
                     artworkId={decodeURIComponent(artworkId)}
-                    onBack={goHome}
+                    onBack={goBack}
+                    backLabel={backLabel}
                 />
             );
         }

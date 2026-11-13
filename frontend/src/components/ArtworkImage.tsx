@@ -5,6 +5,7 @@ type ArtworkImageProps = {
     thumbnail: string | null;
     title: string;
     height?: number;
+    fit?: "cover" | "contain";
     className?: string;
     placeholderClassName?: string;
 };
@@ -18,6 +19,7 @@ export default function ArtworkImage({
     thumbnail,
     title,
     height,
+    fit = "contain",
     className,
     placeholderClassName = "artwork-card-placeholder",
 }: ArtworkImageProps) {
@@ -51,7 +53,7 @@ export default function ArtworkImage({
             referrerPolicy="no-referrer"
             loading="lazy"
             h={height}
-            fit="cover"
+            fit={fit}
             onError={() => setFailed(true)}
         />
     );

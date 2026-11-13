@@ -2,6 +2,8 @@ import traceback
 from collections import defaultdict
 from datetime import datetime
 import uuid
+from email.mime import nonmultipart
+
 from fastapi import FastAPI, Depends, HTTPException, status, Request, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -23,10 +25,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
 # FastAPI's default error body is {"detail": ...}, but your api.ts reads "error"/"details"
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request: Request, exc: HTTPException):
     return JSONResponse(status_code=exc.status_code, content={"error": exc.detail})
+
 
 class FilterOptions(BaseModel):
     artists: list[str]
@@ -35,6 +39,13 @@ class FilterOptions(BaseModel):
     origins: list[str]
     year_min: int | None
     year_max: int | None
+
+
+@app.get("/")
+async def root():
+    return {"message": "Hello World"}
+
+
 @app.get("/artwork/filter-options", response_model=FilterOptions)
 async def get_artwork_filters():
     response = supabase.table("filter_options").select("filter_type, filter_value").execute()
@@ -71,9 +82,11 @@ async def get_artwork_filters():
         year_max=int(year_max[0]["year_made"]) if year_max else None,
     )
 
+
 def resolve_ids(table: str, id_col: str, name_col: str, names: list[str]) -> list:
     res = supabase.table(table).select(id_col).in_(name_col, names).execute()
     return [row[id_col] for row in res.data]
+
 
 class Filter(BaseModel):
     model_config = {"extra": "forbid"}  # unknown query params -> 422 instead of being silently ignored
@@ -92,6 +105,7 @@ class Filter(BaseModel):
     year_min: int = Field(default=-3000)
     year_max: int = Field(default=2015)
     sort: Literal["title"] = "title"  # add your other sort options here
+    user_id: str = ""
 
 class Artwork(BaseModel):
     artwork_id: str
@@ -108,6 +122,8 @@ class Artwork(BaseModel):
     price: float | None = None
     seller_name: str | None = None
     seller_id: str | None = None
+    saved: bool | None = None
+
 
 def full_name(person: dict[str, Any] | None) -> str | None:
     if not person:
@@ -115,6 +131,7 @@ def full_name(person: dict[str, Any] | None) -> str | None:
     parts = [person.get("first_name"), person.get("last_name")]
     name = " ".join(p.strip() for p in parts if p and p.strip())
     return name or None
+
 
 def query_to_artwork(r: dict):
     listing = r.get("listing")
@@ -137,7 +154,9 @@ def query_to_artwork(r: dict):
         price=listing.get("price"),
         seller_name=full_name(listing.get("seller")),
         seller_id=listing.get("seller_id"),
+        saved=r.get("saved") or None,
     )
+
 
 @app.get("/artwork", response_model=list[Artwork])
 async def get_artwork(filters: Annotated[Filter, Query()]):
@@ -163,14 +182,27 @@ async def get_artwork(filters: Annotated[Filter, Query()]):
 
         rows = (
             q.gte("year_made", filters.year_min)
-             .lte("year_made", filters.year_max)
-             .order(filters.sort)
-             .order("artwork_id")
-             .execute()
-             .data
+            .lte("year_made", filters.year_max)
+            .order(filters.sort)
+            .order("artwork_id")
+            .execute()
+            .data
         )
 
-        return [query_to_artwork(r) for r in rows]
+        # check if artwork is saved by the user
+        saved_ids: set = set()
+        if filters.user_id:
+            saves = (
+                supabase.table("buyer_saves_artwork")
+                .select("artwork_id")
+                .eq("buyer_id", filters.user_id)
+                .execute()
+            )
+            saved_ids = {s["artwork_id"] for s in saves.data}
+
+        rows = q.execute().data
+
+        return [query_to_artwork({**r, "saved": r["artwork_id"] in saved_ids}) for r in rows]
 
     except Exception as e:
         traceback.print_exc()
@@ -179,35 +211,77 @@ async def get_artwork(filters: Annotated[Filter, Query()]):
             content={"error": "Could not fetch artwork", "details": str(e)},
         )
 
+@app.post("/artwork/{artwork_id}/save")
+async def save_artwork(artwork_id: str, user_id: str):
+    try:
+        res = supabase.table("buyer_saves_artwork").upsert({
+            "artwork_id": artwork_id,
+            "buyer_id": user_id
+        }, on_conflict="buyer_id,artwork_id").execute()
+    except Exception as e:
+        traceback.print_exc()
+        return JSONResponse(
+            status_code=500,
+            content={"error": "Could not save artwork", "details": str(e)},
+        )
+    return {"saved": True, "artwork_id": artwork_id}
+
+
+@app.delete("/artwork/{artwork_id}/save")
+async def unsave_artwork(artwork_id: str, user_id: str):
+    try:
+        res = (
+            supabase.table("buyer_saves_artwork").delete()
+            .eq("artwork_id", artwork_id)
+            .eq("buyer_id", user_id)
+            .execute()
+        )
+    except Exception as e:
+        traceback.print_exc()
+        return JSONResponse(
+            status_code=500,
+            content={"error": "Could not unsave artwork", "details": str(e)},
+        )
+    return {"saved": False, "artwork_id": artwork_id}
+
+
 @app.get("/artwork/{artwork_id}")
-async def get_artwork_by_id(artwork_id: str):
+async def get_artwork_by_id(artwork_id: str, user_id: str | None = None):
     res = supabase.table("artwork").select(
-        "*, artist(artist_name), gallery(gallery_title), listing(seller_id, seller(first_name, last_name), price)"
+        "*, artist(artist_name), gallery(gallery_title), listing(seller_id, seller(first_name, last_name), price), buyer_saves_artwork(buyer_id)"
     ).eq("artwork_id", artwork_id).limit(1).execute()
     if not res.data:
         raise HTTPException(status_code=404, detail="Artwork not found")
 
     r = res.data[0]
+    saves = r.pop("buyer_saves_artwork", [])
+    r["saved"] = user_id is not None and any(s["buyer_id"] == user_id for s in saves)
     return query_to_artwork(r)
+
 
 @app.get("/gallery/{gallery_id}")
 def get_gallery_by_id(gallery_id: str):
     res = supabase.table("gallery").select("*").eq("gallery_id", gallery_id).execute()
     return res.data[0] if res.data else None
 
+
 @app.get("/artist/{artist_id}")
 def get_artist_by_id(artist_id: str):
     res = supabase.table("artist").select("*").eq("artist_id", artist_id).execute()
     return res.data[0] if res.data else None
+
+
 class ListingRequest(BaseModel):
     artwork_id: str
     seller_id: str | None = None
     price: float = Field(gt=0, description="价格必须大于0")
 
+
 class PurchaseRequest(BaseModel):
     artwork_id: str
     seller_id: str
     buyer_id: str
+
 
 # get the list of sales
 @app.get("/listings/active", response_model=list[Artwork])
@@ -256,12 +330,13 @@ def get_active_listings(page: int = 1, page_size: int = 10):
                         )
                         if name
                     )
-                    or None,
+                                   or None,
                 }
             )
         )
 
     return listings
+
 
 @app.get("/listings/active/{artwork_id}")
 def get_active_listing(artwork_id: str):
@@ -297,12 +372,13 @@ def get_active_listing(artwork_id: str):
                     for name in (row.get("seller_first_name"), row.get("seller_last_name"))
                     if name
                 )
-                or None,
+                               or None,
                 "price": row["price"],
             }
         ).model_dump(),
         "listing_time": row["listing_time"],
     }
+
 
 # sellers put the artwork on sale
 @app.post("/listings/create", status_code=status.HTTP_201_CREATED)
@@ -331,6 +407,7 @@ def create_listing(data: ListingRequest):
 
     return {"message": "Listing created successfully", "artwork_id": data.artwork_id}
 
+
 @app.patch("/listings/update")
 def update_price(data: ListingRequest):
     try:
@@ -340,6 +417,7 @@ def update_price(data: ListingRequest):
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Database error: {str(e)}")
     return {"message": "Listing updated successfully", "artwork_id": data.artwork_id}
+
 
 # buyers purchasing
 @app.post("/listings/purchase")
@@ -360,6 +438,7 @@ def purchase_listing(data: PurchaseRequest):
         raise HTTPException(status_code=400, detail="Listing not available or already sold")
 
     return {"message": "Purchase successful", "buyer_id": data.buyer_id, "artwork_id": data.artwork_id}
+
 
 # the purchase history of buyers
 @app.get("/buyer/{buyer_id}/purchases")
@@ -385,10 +464,12 @@ def get_buyer_purchases(buyer_id: str):
         })
     return results
 
+
 # sellers' sales statistics
 @app.get("/seller/{seller_id}/sales-summary")
 def get_seller_summary(seller_id: str):
-    response = supabase.table("listing").select("commission_earnings", "buyer_id",).eq("seller_id", seller_id).execute()
+    response = supabase.table("listing").select("commission_earnings", "buyer_id", ).eq("seller_id",
+                                                                                        seller_id).execute()
     data = response.data
 
     if not data:
@@ -406,6 +487,7 @@ def get_seller_summary(seller_id: str):
         "total_revenue": total_revenue
     }
 
+
 class LoginRequest(BaseModel):
     email: str
 
@@ -422,11 +504,11 @@ class SignupRequest(BaseModel):
 
 @app.post("/auth/login")
 def login(data: LoginRequest):
-    #strips whitespace and converts email to lowercase
+    # strips whitespace and converts email to lowercase
     email = data.email.strip().lower()
-    #checks the buyer table for an existing account with the given email
+    # checks the buyer table for an existing account with the given email
     buyer_res = supabase.table("buyer").select("*").eq("email", email).execute()
-    #if it exists, return the buyer's information
+    # if it exists, return the buyer's information
     if buyer_res.data:
         user = buyer_res.data[0]
         return {
@@ -437,9 +519,9 @@ def login(data: LoginRequest):
             "email": user["email"]
         }
 
-    #checks the seller table for an existing account with the given email
+    # checks the seller table for an existing account with the given email
     seller_res = supabase.table("seller").select("*").eq("email", email).execute()
-    #if it exists, return the seller's information
+    # if it exists, return the seller's information
     if seller_res.data:
         user = seller_res.data[0]
         return {
@@ -450,15 +532,16 @@ def login(data: LoginRequest):
             "email": user["email"],
             "commission_rate": user.get("commission_rate"),
         }
-    #if no buyer or seller is found, prompt user to sign up
+    # if no buyer or seller is found, prompt user to sign up
     raise HTTPException(
         status_code=404,
         detail="No user found with this email."
     )
 
+
 @app.post("/auth/signup")
 def signup(data: SignupRequest):
-    #strips whitespace and converts email to lowercase
+    # strips whitespace and converts email to lowercase
     email = data.email.strip().lower()
     # Check whether a buyer or seller account already exists with the given email
     existing_buyer = supabase.table("buyer").select("*").eq("email", email).execute()
@@ -489,11 +572,13 @@ def signup(data: SignupRequest):
 
     # Save favorite artist preference if selected
     if data.favorite_artist_id:
-        supabase.table("buyer_follows_artist").insert({"buyer_id": created["user_id"], "artist_id": data.favorite_artist_id}).execute()
+        supabase.table("buyer_follows_artist").insert(
+            {"buyer_id": created["user_id"], "artist_id": data.favorite_artist_id}).execute()
 
     # Save favorite gallery preference if selected
     if data.favorite_gallery_id:
-        supabase.table("buyer_favorites_gallery").insert({"buyer_id": created["user_id"], "gallery_id": data.favorite_gallery_id}).execute()
+        supabase.table("buyer_favorites_gallery").insert(
+            {"buyer_id": created["user_id"], "gallery_id": data.favorite_gallery_id}).execute()
 
     return {
         "role": "Buyer",
@@ -503,6 +588,7 @@ def signup(data: SignupRequest):
         "email": created["email"],
         "budget": created.get("budget", 5000.0)
     }
+
 
 @app.get("/buyer/{user_id}")
 def get_buyer(user_id: str):
@@ -514,6 +600,7 @@ def get_buyer(user_id: str):
         )
     return res.data[0] if res.data else None
 
+
 @app.get("/seller/{user_id}")
 def get_seller(user_id: str):
     res = supabase.table("seller").select("user_id, first_name, last_name, email").eq("user_id", user_id).execute()
@@ -524,15 +611,18 @@ def get_seller(user_id: str):
         )
     return res.data[0] if res.data else None
 
+
 @app.get("/artists")
 def get_artists():
     res = supabase.table("artist").select("*").execute()
     return res.data
 
+
 @app.get("/galleries")
 def get_galleries():
     res = supabase.table("gallery").select("*").execute()
     return res.data
+
 
 @app.get("/buyer/{user_id}/follows_artist")
 def get_buyer_follows_artist(user_id: str):
@@ -541,6 +631,7 @@ def get_buyer_follows_artist(user_id: str):
     artist_names = supabase.table("artist").select("artist_name").in_("artist_id", artist_ids).execute()
     return artist_names.data
 
+
 @app.get("/buyer/{user_id}/favorites_gallery")
 def get_buyer_favorites_gallery(user_id: str):
     res = supabase.table("buyer_favorites_gallery").select("gallery_id").eq("buyer_id", user_id).execute()
@@ -548,17 +639,22 @@ def get_buyer_favorites_gallery(user_id: str):
     gallery_titles = supabase.table("gallery").select("gallery_title").in_("gallery_id", gallery_ids).execute()
     return gallery_titles.data
 
+
 @app.get("/buyer/{user_id}/saved_artworks")
 def get_buyer_saves_artworks(user_id: str):
     saved = supabase.table("buyer_saves_artwork").select("artwork_id").eq("buyer_id", user_id).execute()
     artwork_ids = [row["artwork_id"] for row in saved.data] if saved.data else []
-    res = (supabase.table("artwork").select("*, artist(artist_name), gallery(gallery_title)").in_("artwork_id", artwork_ids).order("title").execute())
+    res = (supabase.table("artwork").select("*, artist(artist_name), gallery(gallery_title)").in_("artwork_id",
+                                                                                                  artwork_ids).order(
+        "title").execute())
     return [query_to_artwork(r) for r in res.data]
+
 
 @app.get("/buyer/{user_id}/budget")
 def get_buyer_budget(user_id: str):
     res = supabase.table("buyer").select("user_id, budget").eq("user_id", user_id).execute()
     return res.data
+
 
 class BuyerProfileUpdate(BaseModel):
     first_name: str
@@ -566,10 +662,13 @@ class BuyerProfileUpdate(BaseModel):
     email: str
     budget: float
 
+
 @app.put("/buyer/{user_id}")
 def update_buyer_profile(user_id: str, profile: BuyerProfileUpdate):
     try:
-        res = supabase.table("buyer").update({"first_name": profile.first_name.strip(), "last_name": profile.last_name.strip(), "email": profile.email.strip().lower(), "budget": profile.budget}).eq("user_id", user_id).execute()
+        res = supabase.table("buyer").update(
+            {"first_name": profile.first_name.strip(), "last_name": profile.last_name.strip(),
+             "email": profile.email.strip().lower(), "budget": profile.budget}).eq("user_id", user_id).execute()
 
         if res.data:
             return res.data[0]
@@ -592,9 +691,11 @@ def update_buyer_profile(user_id: str, profile: BuyerProfileUpdate):
             detail="Could not update buyer profile."
         )
 
+
 class BuyerPreferencesUpdate(BaseModel):
     favorite_artists: list[str]
     favorite_galleries: list[str]
+
 
 @app.put("/buyer/{user_id}/preferences")
 def update_buyer_preferences(user_id: str, preferences: BuyerPreferencesUpdate):

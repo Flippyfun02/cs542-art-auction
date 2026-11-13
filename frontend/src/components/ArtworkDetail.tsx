@@ -19,6 +19,7 @@ import {IconAlertCircle, IconArrowNarrowLeft, IconCircleCheck} from '@tabler/ico
 import {useEffect, useState} from "react";
 import {createListing, updateListing} from "../services/api.ts"
 import {useAuth} from "../services/AuthContext.tsx";
+import {SaveButton} from "./SaveArtworkButton.tsx";
 
 type ArtworkDetailProps = {
     artwork: Artwork;
@@ -169,6 +170,7 @@ export default function ArtworkDetail({
                                 </Box>
 
                                 <Group gap="md">
+                                    <SaveButton artworkID={artwork.artwork_id} initialSaved={artwork.saved} />
                                     {artwork.gallery && <Badge variant="filled" size="xl">{artwork.gallery}</Badge>}
                                     {artwork.medium && <Badge size="xl">{artwork.medium}</Badge>}
                                     {artwork.place_origin &&

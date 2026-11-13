@@ -8,7 +8,7 @@ type ArtworkCatalogProps = {
     showPrice?: boolean;
 };
 
-export default function ArtworkCatalog({artwork, onArtworkSelect, showPrice = false}: ArtworkCatalogProps) {
+export default function ArtworkCatalog({artwork, onArtworkSelect, showPrice=false}: ArtworkCatalogProps) {
     if (artwork.length === 0) {
         return <Text c="dimmed" mt="xl">No artwork matches your filters.</Text>;
     }
@@ -36,6 +36,7 @@ export default function ArtworkCatalog({artwork, onArtworkSelect, showPrice = fa
                             artwork={art}
                             onSelect={onArtworkSelect}
                             showPrice={showPrice}
+                            showSave
                         />
                     ))}
                 </Stack>

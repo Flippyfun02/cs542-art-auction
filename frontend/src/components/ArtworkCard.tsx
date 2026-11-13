@@ -8,8 +8,9 @@ type Size = "sm" | "md" | "lg";
 type ArtworkCardProps = {
     artwork: Artwork;
     onSelect?: (artwork: Artwork) => void;
-    showPrice?: boolean
     size?: Size | null
+    showPrice?: boolean
+    showSave?: boolean
 };
 
 const dimensions: Record<Size, { card: number; image: number }> = {
@@ -18,7 +19,7 @@ const dimensions: Record<Size, { card: number; image: number }> = {
     lg: {card: 480, image: 405},
 };
 
-export default function ArtworkCard({artwork, onSelect, showPrice = false, size = null}: ArtworkCardProps) {
+export default function ArtworkCard({artwork, onSelect, size=null, showPrice=false, showSave=false}: ArtworkCardProps) {
     const dims = size ? dimensions[size] : undefined;
 
     return (
@@ -45,7 +46,9 @@ export default function ArtworkCard({artwork, onSelect, showPrice = false, size 
                     <Text fw={600} size="lg" lineClamp={2} style={{flex: 1, minWidth: 0}}>
                         {artwork.title}
                     </Text>
-                    <SaveButton artworkID={artwork.artwork_id} initialSaved={artwork.saved}/>
+                    {showSave && (
+                        <SaveButton artworkID={artwork.artwork_id} initialSaved={artwork.saved}/>
+                    )}
                 </Group>
                 {/*<Text fw={700} size="xl">{currencyFormatter.format(artwork.price)}</Text>*/}
                 {showPrice && artwork.price != null && (

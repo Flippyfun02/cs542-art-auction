@@ -1,6 +1,7 @@
 import {SimpleGrid, Stack, Text} from '@mantine/core';
 import type {Artwork} from "../types.ts";
 import ArtworkCard from "./ArtworkCard";
+import {useAuth} from "../services/AuthContext.tsx";
 
 type ArtworkCatalogProps = {
     artwork: Artwork[];
@@ -9,6 +10,8 @@ type ArtworkCatalogProps = {
 };
 
 export default function ArtworkCatalog({artwork, onArtworkSelect, showPrice=false}: ArtworkCatalogProps) {
+    const {user} = useAuth()
+
     if (artwork.length === 0) {
         return <Text c="dimmed" mt="xl">No artwork matches your filters.</Text>;
     }
@@ -36,7 +39,7 @@ export default function ArtworkCatalog({artwork, onArtworkSelect, showPrice=fals
                             artwork={art}
                             onSelect={onArtworkSelect}
                             showPrice={showPrice}
-                            showSave
+                            showSave={user?.role === "Buyer"}
                         />
                     ))}
                 </Stack>

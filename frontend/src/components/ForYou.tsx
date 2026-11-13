@@ -196,7 +196,7 @@ export default function ForYou({ user, onArtworkSelect, onLoginClick }: ForYouPr
     return (
         <Stack component="main" gap="xl">
             <Stack component="header" className="gallery-header" gap="xs">
-                <Text className="eyebrow">LISTINGS</Text>
+                <Text className="eyebrow">FOR YOU</Text>
                 <Title order={1}>Stories handpicked for you.</Title>
                 <Text c="dimmed">Explore your favorite artwork and select one to learn more.</Text>
             </Stack>

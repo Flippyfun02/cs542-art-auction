@@ -8,7 +8,7 @@ export function SaveButton({ artworkID, initialSaved }: { artworkID: string | nu
     const { user } = useAuth(); // however you get the user
     const [saved, setSaved] = useState(initialSaved);
 
-    if (!user?.user_id) return null;
+    if (!user?.user_id || user.role !== "Buyer") return null;
 
     async function toggleSave(e: React.MouseEvent) {
         if (!user?.user_id) return null;

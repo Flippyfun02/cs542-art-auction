@@ -53,13 +53,17 @@ export default function ArtworkCard({artwork, onSelect, size=null, showPrice=fal
                 </Group>
                 {/*<Text fw={700} size="xl">{currencyFormatter.format(artwork.price)}</Text>*/}
                 {showPrice && artwork.price != null && (
-                    <NumberFormatter
-                        prefix="$"
-                        value={artwork.price}
-                        thousandSeparator
-                        decimalScale={2}
-                        fixedDecimalScale
-                    />
+                    <Text>
+                        {artwork.sold ? "SOLD" : (
+                            <NumberFormatter
+                                prefix="$"
+                                value={artwork.price}
+                                thousandSeparator
+                                decimalScale={2}
+                                fixedDecimalScale
+                            />
+                        )}
+                    </Text>
                 )}
                 <Text c="dimmed" size="sm">
                     <span>{artwork.artist ?? "Unknown"}</span>

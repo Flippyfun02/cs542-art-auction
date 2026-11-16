@@ -61,7 +61,7 @@ function ArtworkCarousel({
             >
                 {artwork.map((item) => (
                     <Carousel.Slide key={item.artwork_id}>
-                        <ArtworkCard artwork={item} onSelect={onSelect} size="md"/>
+                        <ArtworkCard artwork={item} onSelect={onSelect} size="md" showPrice/>
                     </Carousel.Slide>
                 ))}
             </Carousel>

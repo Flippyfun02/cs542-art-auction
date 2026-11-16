@@ -178,8 +178,13 @@ export default function ArtworkDetail({
                                 </Group>
 
                                 <Group gap="md">
-                                    {artwork.price != null && (
-                                        <Text fw={700} size="xl">{currencyFormatter.format(artwork.price)}</Text>
+                                    {artwork.price != null ? (
+                                        <Text fw={700} size="xl">
+                                            {artwork.sold ? "Sold for " : ""}
+                                            {currencyFormatter.format(artwork.price)}
+                                        </Text>
+                                    ) : (
+                                        artwork.sold && <Text fw={700} size="xl">Sold</Text>
                                     )}
                                     {artwork.seller_name !== null && (
                                         <Text c="dimmed" size="lg">Managed By: {artwork.seller_name || "Unknown"}</Text>

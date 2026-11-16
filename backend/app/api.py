@@ -156,14 +156,14 @@ def query_to_artwork(r: dict):
         seller_name=full_name(listing.get("seller")),
         seller_id=listing.get("seller_id"),
         saved=r.get("saved"),
-        sold=r.get("buyer_id") is not None,
+        sold=listing.get("buyer_id") is not None,
     )
 
 
 @app.get("/artwork", response_model=list[Artwork])
 async def get_artwork(filters: Annotated[Filter, Query()]):
     try:
-        q = supabase.table("artwork").select("*, artist(artist_name), gallery(gallery_title), listing(price)")
+        q = supabase.table("artwork").select("*, artist(artist_name), gallery(gallery_title), listing(price, buyer_id)")
 
         if filters.name.strip():
             q = q.ilike("title", f"%{filters.name.strip()}%")

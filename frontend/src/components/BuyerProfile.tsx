@@ -1,7 +1,7 @@
 import {useEffect, useState} from "react";
 import {Alert, Avatar, Badge, Button, Divider, Grid, Group, Loader, MultiSelect, NumberInput, Paper, SimpleGrid, Stack, Text, TextInput, Title} from "@mantine/core";
 import {Carousel} from "@mantine/carousel";
-import {IconArrowLeft, IconCheck, IconDeviceFloppy, IconHeart, IconPalette, IconShoppingBag, IconUser, IconWallet} from "@tabler/icons-react";
+import {IconArrowLeft, IconCheck, IconDeviceFloppy, IconHeart, IconPalette, IconShoppingBag, IconUser, IconWallet, IconCashBanknote} from "@tabler/icons-react";
 import {getBuyerProfile, getBuyerBudget, getBuyerArtists, getBuyerGalleries, getBuyerPurchasedArtworks, getArtists, getGalleries, updateBuyerProfile, updateBuyerPreferences} from "../services/api"
 import type {ArtistResponse, GalleryResponse} from "../services/api";
 import type {Artwork} from "../types";
@@ -113,8 +113,6 @@ export default function BuyerProfile({
         };
     }, [userId, loadAttempt]);
 
-    // Separate effect so a failure here doesn't block the rest of the profile.
-    // Must stay above the early returns below (hooks can't be conditional).
     useEffect(() => {
         const controller = new AbortController();
         setPurchasedLoading(true);
@@ -268,6 +266,8 @@ export default function BuyerProfile({
         currency: "USD",
     });
 
+    const totalSpent = purchased.reduce((sum, item) => sum + (item.price ?? 0), 0);
+
     return (
         <Stack gap="xl" className="buyer-profile">
             <div>
@@ -361,6 +361,15 @@ export default function BuyerProfile({
                                         : `${purchased.length} purchased artworks`}
                                 </Text>
                             </Group>
+                            <Group gap="sm">
+                                <IconCashBanknote size={20} />
+                                <div>
+                                    <Text size="xs" c="dimmed">Total spent (USD)</Text>
+                                    <Text fw={600}>
+                                        {purchasedLoading ? "—" : currency.format(totalSpent)}
+                                    </Text>
+                                </div>
+                            </Group>
                         </Stack>
 
                         <Button
@@ -375,11 +384,6 @@ export default function BuyerProfile({
                 </Grid.Col>
 
                 <Grid.Col span={{ base: 12, md: 8 }}>
-                    <Paper withBorder radius="lg" p="xl" mb="lg">
-                        <Title order={2} size="h3">Purchase Listing</Title>
-                        <Text c="dimmed" size="sm" my="md">View the artworks you have purchased.</Text>
-                        <Button onClick={onPurchases}>View purchased listings</Button>
-                    </Paper>
                     <form onSubmit={save}>
                         <Stack gap="lg">
                             <Paper withBorder radius="lg" p="xl">
@@ -538,7 +542,57 @@ export default function BuyerProfile({
                                     {notice}
                                 </Alert>
                             )}
+                            <Paper withBorder radius="lg" p="xl">
+                                <Group gap="sm" mb="xs">
+                                    <IconShoppingBag size={22} />
+                                    <Title order={2} size="h3">
+                                        Purchased artwork
+                                    </Title>
+                                </Group>
 
+                                <Text size="sm" c="dimmed" mb="lg">
+                                    Pieces you've bought. Select one to view its details.
+                                </Text>
+
+                                {purchasedError ? (
+                                    <Alert color="red" role="alert">
+                                        {purchasedError}
+                                    </Alert>
+                                ) : purchasedLoading ? (
+                                    <Group role="status" gap="sm">
+                                        <Loader size="sm" />
+                                        <Text size="sm" c="dimmed">Loading purchases...</Text>
+                                    </Group>
+                                ) : purchased.length === 0 ? (
+                                    <Text size="sm" c="dimmed">
+                                        You haven't purchased any artwork yet.
+                                    </Text>
+                                ) : (
+                                    <Carousel
+                                        withIndicators
+                                        slideSize={{ base: "100%", sm: "50%", md: "33.33%" }}
+                                        slideGap="xs"
+                                        emblaOptions={{
+                                            loop: purchased.length > 3,
+                                            align: "start",
+                                            slidesToScroll: 1,
+                                        }}
+                                    >
+                                        {purchased.map(item => (
+                                            <Carousel.Slide key={item.artwork_id}>
+                                                <ArtworkCard
+                                                    artwork={item}
+                                                    size="md"
+                                                    showPrice
+                                                    onSelect={onArtworkSelect}
+                                                />
+                                            </Carousel.Slide>
+                                        ))}
+                                    </Carousel>
+                                )}
+
+                                <Button style={{marginTop: "20px"}} onClick={onPurchases}>View Complete Collection</Button>
+                            </Paper>
                             <Group
                                 justify="space-between"
                                 className="profile-actions"
@@ -578,56 +632,6 @@ export default function BuyerProfile({
                     </form>
                 </Grid.Col>
             </Grid>
-
-            <Paper withBorder radius="lg" p="xl">
-                <Group gap="sm" mb="xs">
-                    <IconShoppingBag size={22} />
-                    <Title order={2} size="h3">
-                        Purchased artwork
-                    </Title>
-                </Group>
-
-                <Text size="sm" c="dimmed" mb="lg">
-                    Pieces you've bought. Select one to view its details.
-                </Text>
-
-                {purchasedError ? (
-                    <Alert color="red" role="alert">
-                        {purchasedError}
-                    </Alert>
-                ) : purchasedLoading ? (
-                    <Group role="status" gap="sm">
-                        <Loader size="sm" />
-                        <Text size="sm" c="dimmed">Loading purchases...</Text>
-                    </Group>
-                ) : purchased.length === 0 ? (
-                    <Text size="sm" c="dimmed">
-                        You haven't purchased any artwork yet.
-                    </Text>
-                ) : (
-                    <Carousel
-                        withIndicators
-                        slideSize={{ base: "100%", sm: "50%", md: "33.33%" }}
-                        slideGap="xs"
-                        emblaOptions={{
-                            loop: purchased.length > 3,
-                            align: "start",
-                            slidesToScroll: 1,
-                        }}
-                    >
-                        {purchased.map(item => (
-                            <Carousel.Slide key={item.artwork_id}>
-                                <ArtworkCard
-                                    artwork={item}
-                                    size="md"
-                                    showPrice
-                                    onSelect={onArtworkSelect}
-                                />
-                            </Carousel.Slide>
-                        ))}
-                    </Carousel>
-                )}
-            </Paper>
         </Stack>
     );
 }

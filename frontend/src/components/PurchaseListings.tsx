@@ -3,6 +3,7 @@ import {Alert, Button, Stack, Text, Title} from "@mantine/core";
 import type {Artwork} from "../types.ts";
 import {getBuyerPurchases} from "../services/api.ts";
 import ArtworkCatalog from "./ArtworkCatalog.tsx";
+import {IconArrowNarrowLeft} from "@tabler/icons-react";
 
 export default function PurchaseListings({buyerId, onBack, onArtworkSelect}: {
     buyerId: string; onBack: () => void; onArtworkSelect: (item: Artwork) => void;
@@ -25,7 +26,7 @@ export default function PurchaseListings({buyerId, onBack, onArtworkSelect}: {
         return () => controller.abort();
     }, [buyerId, attempt]);
     return <Stack component="main" gap="xl">
-        <Button variant="subtle" onClick={onBack}>Back to profile</Button>
+        <Button variant="subtle" onClick={onBack} style={{alignSelf: "flex-start"}}leftSection={<IconArrowNarrowLeft stroke={1}/>}>Back to Profile</Button>
         <Title order={1}>Purchase Listing</Title>
         <Text c="dimmed">Explore your purchased artworks and their purchase prices.</Text>
         {loading ? <Text role="status">Loading purchases...</Text> : error ?

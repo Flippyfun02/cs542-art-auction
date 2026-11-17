@@ -11,6 +11,9 @@ export function useActiveListings() {
 
     useEffect(() => {
         const controller = new AbortController();
+        setLoading(true);
+        setListings([]);
+        setError(null);
 
         getActiveListings(user?.user_id, controller.signal)
             .then(data => {
@@ -28,7 +31,7 @@ export function useActiveListings() {
             });
 
         return () => controller.abort();
-    }, []);
+    }, [user?.user_id]);
 
     return {listings, loading, error};
 }

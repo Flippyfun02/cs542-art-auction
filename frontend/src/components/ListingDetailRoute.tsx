@@ -96,7 +96,7 @@ export default function ListingDetailRoute({artworkId, onBack, onViewPurchases, 
             artwork={listing}
             onBack={onBack}
             onRefresh={refreshListing}
-            backLabel="Back to Listings"
+            backLabel="Back"
             sellerName={listing.seller_name}
         />
         {purchaseError && <Alert color="red" role="alert">{purchaseError}</Alert>}

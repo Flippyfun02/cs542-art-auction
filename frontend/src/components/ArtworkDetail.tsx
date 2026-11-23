@@ -49,7 +49,7 @@ export default function ArtworkDetail({
                                           onBack,
                                           onRefresh,
                                           onArtistSelect,
-                                          backLabel = "Back to Collection",
+                                          backLabel = "Back",
                                       }: ArtworkDetailProps) {
     const [artPrice, setArtPrice] = useState<number | string>(artwork.price ?? "")
     // The text stays in state while `open` is false so it doesn't vanish mid-animation

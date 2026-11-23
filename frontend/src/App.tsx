@@ -51,11 +51,7 @@ export default function App() {
         }
     };
 
-    const backLabels: Record<string, string> = {
-    "/for-you": "Back to For You",
-    "/listings": "Back to Listings",
-    };
-    const backLabel = backLabels[window.history.state?.from] ?? "Back to Collection";
+    const backLabel = "Back";
 
     const openArtwork = (item: Artwork) =>
         navigate(`/artwork/${encodeURIComponent(item.artwork_id)}`);

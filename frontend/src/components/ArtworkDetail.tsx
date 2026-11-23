@@ -25,6 +25,7 @@ type ArtworkDetailProps = {
     artwork: Artwork;
     onBack: () => void;
     onRefresh: () => Promise<void>;
+    onArtistSelect?: (artwork: Artwork) => void;
     backLabel?: string;
     price?: number;
     sellerName?: string | null;
@@ -47,7 +48,8 @@ export default function ArtworkDetail({
                                           artwork,
                                           onBack,
                                           onRefresh,
-                                          backLabel = "Back to Collection",
+                                          onArtistSelect,
+                                          backLabel = "Back",
                                       }: ArtworkDetailProps) {
     const [artPrice, setArtPrice] = useState<number | string>(artwork.price ?? "")
     // The text stays in state while `open` is false so it doesn't vanish mid-animation
@@ -192,7 +194,28 @@ export default function ArtworkDetail({
                                 </Group>
 
                                 <Group justify="space-between" gap="xl">
-                                    <Text c="dimmed" size="xl">Artist: {artwork.artist || "Unknown"}</Text>
+                                    {artwork.artist && onArtistSelect ? (
+                                        <Text c="dimmed" size="xl">
+                                            Artist:{" "}
+                                            <Text
+                                                component="span"
+                                                role="button"
+                                                tabIndex={0}
+                                                style={{cursor: "pointer", textDecoration: "underline"}}
+                                                onClick={() => onArtistSelect(artwork)}
+                                                onKeyDown={event => {
+                                                    if (event.key === "Enter" || event.key === " ") {
+                                                        event.preventDefault();
+                                                        onArtistSelect(artwork);
+                                                    }
+                                                }}
+                                            >
+                                                {artwork.artist}
+                                            </Text>
+                                        </Text>
+                                    ) : (
+                                        <Text c="dimmed" size="xl">Artist: {artwork.artist || "Unknown"}</Text>
+                                    )}
                                     <Text c="dimmed" size="xl">Year Made: {artwork.year_made || "Unknown"}</Text>
                                 </Group>
 

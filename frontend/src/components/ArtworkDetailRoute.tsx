@@ -5,9 +5,14 @@ import type {Artwork} from "../types.ts";
 import ArtworkDetail from "./ArtworkDetail.tsx";
 import {useAuth} from "../services/AuthContext.tsx";
 
-type Props = {artworkId: string; onBack: () => void; backLabel?: string};
+type Props = {
+    artworkId: string;
+    onBack: () => void;
+    backLabel?: string;
+    onArtistSelect?: (artwork: Artwork) => void;
+};
 
-export default function ArtworkDetailRoute({artworkId, onBack, backLabel}: Props) {
+export default function ArtworkDetailRoute({artworkId, onBack, backLabel, onArtistSelect}: Props) {
     const [artwork, setArtwork] = useState<Artwork | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -59,5 +64,11 @@ export default function ArtworkDetailRoute({artworkId, onBack, backLabel}: Props
             </Center>
         );
     }
-    return <ArtworkDetail artwork={artwork} onBack={onBack} backLabel={backLabel} onRefresh={refresh} />;
+    return <ArtworkDetail
+        artwork={artwork}
+        onBack={onBack}
+        backLabel={backLabel}
+        onRefresh={refresh}
+        onArtistSelect={onArtistSelect}
+    />;
 }

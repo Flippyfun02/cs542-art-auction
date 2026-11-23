@@ -6,10 +6,11 @@ import {useAuth} from "../services/AuthContext.tsx";
 type ArtworkCatalogProps = {
     artwork: Artwork[];
     onArtworkSelect: (artwork: Artwork) => void;
+    onArtistSelect?: (artwork: Artwork) => void;
     showPrice?: boolean;
 };
 
-export default function ArtworkCatalog({artwork, onArtworkSelect, showPrice=false}: ArtworkCatalogProps) {
+export default function ArtworkCatalog({artwork, onArtworkSelect, onArtistSelect, showPrice=false}: ArtworkCatalogProps) {
     const {user} = useAuth()
 
     if (artwork.length === 0) {
@@ -38,6 +39,7 @@ export default function ArtworkCatalog({artwork, onArtworkSelect, showPrice=fals
                             key={art.artwork_id}
                             artwork={art}
                             onSelect={onArtworkSelect}
+                            onArtistSelect={onArtistSelect}
                             showPrice={showPrice}
                             showSave={user?.role === "Buyer"}
                         />

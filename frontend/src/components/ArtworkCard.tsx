@@ -8,6 +8,7 @@ type Size = "sm" | "md" | "lg";
 type ArtworkCardProps = {
     artwork: Artwork;
     onSelect?: (artwork: Artwork) => void;
+    onArtistSelect?: (artwork: Artwork) => void;
     size?: Size | null
     showPrice?: boolean
     showSave?: boolean
@@ -19,7 +20,7 @@ const dimensions: Record<Size, { card: number; image: number }> = {
     lg: {card: 480, image: 405},
 };
 
-export default function ArtworkCard({artwork, onSelect, size=null, showPrice=false, showSave=false}: ArtworkCardProps) {
+export default function ArtworkCard({artwork, onSelect, onArtistSelect, size=null, showPrice=false, showSave=false}: ArtworkCardProps) {
     const dims = size ? dimensions[size] : undefined;
 
     return (
@@ -66,7 +67,27 @@ export default function ArtworkCard({artwork, onSelect, size=null, showPrice=fal
                     </Text>
                 )}
                 <Text c="dimmed" size="sm">
-                    <span>{artwork.artist ?? "Unknown"}</span>
+                    {artwork.artist ? (
+                        <Text
+                            component="span"
+                            role={onArtistSelect ? "button" : undefined}
+                            tabIndex={onArtistSelect ? 0 : undefined}
+                            style={onArtistSelect ? {cursor: "pointer", textDecoration: "underline"} : undefined}
+                            onClick={onArtistSelect ? event => {
+                                event.stopPropagation();
+                                onArtistSelect(artwork);
+                            } : undefined}
+                            onKeyDown={onArtistSelect ? event => {
+                                if (event.key === "Enter" || event.key === " ") {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    onArtistSelect(artwork);
+                                }
+                            } : undefined}
+                        >
+                            {artwork.artist}
+                        </Text>
+                    ) : <span>Unknown</span>}
                     <span aria-hidden="true" style={{userSelect: "none", margin: "0 0.75em"}}>•</span>
                     <span>{artwork.year_made ?? "Unknown"}</span>
                 </Text>

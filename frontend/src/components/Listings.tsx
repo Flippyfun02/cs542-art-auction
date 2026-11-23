@@ -8,7 +8,11 @@ import type {ListingsPageProps} from "../types.ts";
 import {useActiveListings} from "../hooks/useActiveListings.ts";
 import ArtworkCatalog from "./ArtworkCatalog.tsx";
 
-export default function Listings({onListingSelect}: ListingsPageProps) {
+type ListingsProps = ListingsPageProps & {
+    onArtistSelect?: (artwork: import("../types.ts").Artwork) => void;
+};
+
+export default function Listings({onListingSelect, onArtistSelect}: ListingsProps) {
     const {listings, loading, error} = useActiveListings();
     const {user} = useAuth();
     const buyerId = user?.role === "Buyer" ? String(user.user_id) : null;
@@ -108,6 +112,7 @@ export default function Listings({onListingSelect}: ListingsPageProps) {
                     ) : <ArtworkCatalog
                         artwork={filteredListings}
                         onArtworkSelect={artwork => onListingSelect(artwork.artwork_id)}
+                        onArtistSelect={onArtistSelect}
                         showPrice
                     />}
                 </Box>

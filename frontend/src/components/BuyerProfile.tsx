@@ -15,6 +15,7 @@ type Props = {
     onPurchases: () => void;
     onProfileUpdated: (firstName: string, lastName: string) => void;
     onArtworkSelect: (artwork: Artwork) => void;
+    onArtistSelect?: (artwork: Artwork) => void;
 };
 
 export default function BuyerProfile({
@@ -23,6 +24,7 @@ export default function BuyerProfile({
     onPurchases,
     onProfileUpdated,
     onArtworkSelect,
+    onArtistSelect,
 }: Props) {
     const [draft, setDraft] = useState<BuyerProfileData>({
         firstName: "",
@@ -585,6 +587,7 @@ export default function BuyerProfile({
                                                     size="md"
                                                     showPrice
                                                     onSelect={onArtworkSelect}
+                                                    onArtistSelect={onArtistSelect}
                                                 />
                                             </Carousel.Slide>
                                         ))}

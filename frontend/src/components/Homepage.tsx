@@ -6,7 +6,11 @@ import FilterBar from "./FilterBar.tsx";
 import ArtworkCatalog from "./ArtworkCatalog.tsx";
 import {useArtwork} from "../hooks/useArtwork.ts";
 
-export default function Homepage({onArtworkSelect}: ArtPageProps) {
+type HomepageProps = ArtPageProps & {
+    onArtistSelect: (artwork: import("../types.ts").Artwork) => void;
+};
+
+export default function Homepage({onArtworkSelect, onArtistSelect}: HomepageProps) {
     const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
     // The FilterBar stays responsive because it reads `filters`; only the fetch waits on the debounced copy
     const [debouncedFilters] = useDebouncedValue(filters, 300);
@@ -29,7 +33,11 @@ export default function Homepage({onArtworkSelect}: ArtPageProps) {
             ) : (
                 <Box pos="relative" mih={200}>
                     <LoadingOverlay visible={loading} aria-label="Loading artwork" />
-                    <ArtworkCatalog artwork={artwork} onArtworkSelect={onArtworkSelect} />
+                    <ArtworkCatalog
+                        artwork={artwork}
+                        onArtworkSelect={onArtworkSelect}
+                        onArtistSelect={onArtistSelect}
+                    />
                 </Box>
             )}
         </Stack>

@@ -5,8 +5,9 @@ import {getBuyerPurchases} from "../services/api.ts";
 import ArtworkCatalog from "./ArtworkCatalog.tsx";
 import {IconArrowNarrowLeft} from "@tabler/icons-react";
 
-export default function PurchaseListings({buyerId, onBack, onArtworkSelect}: {
+export default function PurchaseListings({buyerId, onBack, onArtworkSelect, onArtistSelect}: {
     buyerId: string; onBack: () => void; onArtworkSelect: (item: Artwork) => void;
+    onArtistSelect?: (item: Artwork) => void;
 }) {
     const [items, setItems] = useState<Artwork[]>([]);
     const [loading, setLoading] = useState(true);
@@ -31,7 +32,7 @@ export default function PurchaseListings({buyerId, onBack, onArtworkSelect}: {
         <Text c="dimmed">Explore your purchased artworks and their purchase prices.</Text>
         {loading ? <Text role="status">Loading purchases...</Text> : error ?
             <Alert color="red" role="alert">{error}<Button onClick={() => setAttempt(v => v + 1)}>Try again</Button></Alert> :
-            items.length ? <ArtworkCatalog artwork={items} onArtworkSelect={onArtworkSelect} showPrice /> :
+            items.length ? <ArtworkCatalog artwork={items} onArtworkSelect={onArtworkSelect} onArtistSelect={onArtistSelect} showPrice /> :
                 <Text role="status">You have not purchased any listings yet.</Text>}
     </Stack>;
 }

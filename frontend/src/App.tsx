@@ -17,6 +17,7 @@ import SellerProfile from "./components/SellerProfile.tsx";
 import Listings from "./components/Listings.tsx";
 import PurchaseListings from "./components/PurchaseListings.tsx";
 import ForYou from "./components/ForYou.tsx"
+import ArtistPage from "./components/ArtistPage.tsx";
 import {useAuth} from "./services/AuthContext.tsx";
 
 export default function App() {
@@ -60,15 +61,17 @@ export default function App() {
         navigate(`/artwork/${encodeURIComponent(item.artwork_id)}`);
     const openListing = (artworkId: string) =>
         navigate(`/listings/artwork/${encodeURIComponent(artworkId)}`);
+    const openArtist = (artwork: Artwork) =>
+        artwork.artist_id && navigate(`/artist/${encodeURIComponent(artwork.artist_id)}`);
 
     function renderPage() {
         if (pathname === "/buyer/purchases") {
             if (user?.role !== "Buyer") return <Text role="alert">Please sign in with a buyer account to view your purchases.</Text>;
             return <PurchaseListings key={user.user_id} buyerId={String(user.user_id)}
-                onBack={() => navigate("/buyer/profile")} onArtworkSelect={openArtwork} />;
+                onBack={() => navigate("/buyer/profile")} onArtworkSelect={openArtwork} onArtistSelect={openArtist} />;
         }
         if (pathname === "/seller/profile" || (pathname === "/buyer/profile" && user?.role === "Seller")) {
-            if (user?.role === "Seller") return <SellerProfile key={user.user_id} account={user} onBrowse={goHome} onListingSelect={openListing} />;
+            if (user?.role === "Seller") return <SellerProfile key={user.user_id} account={user} onBrowse={goHome} onListingSelect={openListing} onArtistSelect={openArtist} />;
             return <Text role="alert">Please sign in with a seller account to view your seller profile.</Text>;
         }
         if (pathname === "/buyer/profile") {
@@ -91,6 +94,7 @@ export default function App() {
                     onPurchases={() => navigate("/buyer/purchases")}
                     onProfileUpdated={(firstName, lastName) => updateUser({firstName, lastName})}
                     onArtworkSelect={openArtwork}
+                    onArtistSelect={openArtist}
                 />
             );
         }
@@ -101,6 +105,7 @@ export default function App() {
                     artworkId={decodeURIComponent(listingArtworkId)}
                     onBack={goBack}
                     backLabel={backLabel}
+                    onArtistSelect={openArtist}
                 />
                 // <ListingDetailRoute
                 //     onViewPurchases={() => navigate("/buyer/purchases")}
@@ -118,12 +123,23 @@ export default function App() {
                     artworkId={decodeURIComponent(artworkId)}
                     onBack={goBack}
                     backLabel={backLabel}
+                    onArtistSelect={openArtist}
                 />
             );
         }
-        if (pathname === "/") return <Homepage onArtworkSelect={openArtwork} />;
-        if (pathname === "/listings") return <Listings onListingSelect={openListing} />;
-        if (pathname === "/for-you") return <ForYou user={user} onArtworkSelect={openArtwork} onLoginClick={() => navigate("/login")} />;
+        const artistId = pathname.match(/^\/artist\/([^/]+)\/?$/)?.[1];
+        if (artistId) {
+            return (
+                <ArtistPage
+                    artistId={decodeURIComponent(artistId)}
+                    onBack={goBack}
+                    onArtworkSelect={openArtwork}
+                />
+            );
+        }
+        if (pathname === "/") return <Homepage onArtworkSelect={openArtwork} onArtistSelect={openArtist} />;
+        if (pathname === "/listings") return <Listings onListingSelect={openListing} onArtistSelect={openArtist} />;
+        if (pathname === "/for-you") return <ForYou user={user} onArtworkSelect={openArtwork} onArtistSelect={openArtist} onLoginClick={() => navigate("/login")} />;
         if (pathname === "/login") {
             return (
                 <Login

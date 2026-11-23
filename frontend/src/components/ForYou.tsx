@@ -9,6 +9,7 @@ import { getBuyerArtists, getBuyerGalleries, getBuyerSavedArtworks } from "../se
 type ForYouProps = ArtPageProps & {
     user: UserProfile | null;
     onLoginClick?: () => void;
+    onArtistSelect?: (artwork: Artwork) => void;
 };
 
 type ArtworkCarouselProps = {
@@ -20,6 +21,7 @@ type ArtworkCarouselProps = {
     loading: boolean;
     error: string | null;
     onSelect: (artwork: Artwork) => void;
+    onArtistSelect?: (artwork: Artwork) => void;
 };
 
 function ArtworkCarousel({
@@ -31,6 +33,7 @@ function ArtworkCarousel({
     loading,
     error,
     onSelect,
+    onArtistSelect,
 }: ArtworkCarouselProps) {
     let content;
 
@@ -61,7 +64,7 @@ function ArtworkCarousel({
             >
                 {artwork.map((item) => (
                     <Carousel.Slide key={item.artwork_id}>
-                        <ArtworkCard artwork={item} onSelect={onSelect} size="md" showPrice/>
+                        <ArtworkCard artwork={item} onSelect={onSelect} onArtistSelect={onArtistSelect} size="md" showPrice/>
                     </Carousel.Slide>
                 ))}
             </Carousel>
@@ -76,7 +79,7 @@ function ArtworkCarousel({
     );
 }
 
-export default function ForYou({ user, onArtworkSelect, onLoginClick }: ForYouProps) {
+export default function ForYou({ user, onArtworkSelect, onArtistSelect, onLoginClick }: ForYouProps) {
     const userId = user?.user_id;
     const isBuyer = user?.role?.toLowerCase() === "buyer";
 
@@ -218,6 +221,7 @@ export default function ForYou({ user, onArtworkSelect, onLoginClick }: ForYouPr
                         loading={galleryLoading}
                         error={galleryError}
                         onSelect={onArtworkSelect}
+                        onArtistSelect={onArtistSelect}
                     />
 
                     <ArtworkCarousel
@@ -229,6 +233,7 @@ export default function ForYou({ user, onArtworkSelect, onLoginClick }: ForYouPr
                         loading={artistLoading}
                         error={artistError}
                         onSelect={onArtworkSelect}
+                        onArtistSelect={onArtistSelect}
                     />
 
                     <Box>
@@ -241,6 +246,7 @@ export default function ForYou({ user, onArtworkSelect, onLoginClick }: ForYouPr
                             loading={savedLoading}
                             error={savedError}
                             onSelect={onArtworkSelect}
+                            onArtistSelect={onArtistSelect}
                         />
                     </Box>
                 </Stack>

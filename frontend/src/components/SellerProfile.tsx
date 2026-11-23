@@ -12,11 +12,12 @@ type Props = {
     account: AccountUser;
     onBrowse: () => void;
     onListingSelect: (artworkId: string) => void;
+    onArtistSelect?: (artwork: Artwork) => void;
 };
 
 const currency = new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD'});
 
-export default function SellerProfile({account, onBrowse, onListingSelect}: Props) {
+export default function SellerProfile({account, onBrowse, onListingSelect, onArtistSelect}: Props) {
     const [summary, setSummary] = useState<SellerSalesSummary | null>(null);
     const [error, setError] = useState('');
     const [retry, setRetry] = useState(0);
@@ -167,6 +168,7 @@ export default function SellerProfile({account, onBrowse, onListingSelect}: Prop
                                                 size="md"
                                                 showPrice
                                                 onSelect={art => onListingSelect(art.artwork_id)}
+                                                onArtistSelect={onArtistSelect}
                                             />
                                         </Carousel.Slide>
                                     ))}

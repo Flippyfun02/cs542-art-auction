@@ -110,6 +110,7 @@ export default function App() {
                     key={listingArtworkId}
                     artworkId={decodeURIComponent(listingArtworkId)}
                     onBack={() => navigate("/listings")}
+                    onArtistSelect={openArtist}
                 />
             );
         }

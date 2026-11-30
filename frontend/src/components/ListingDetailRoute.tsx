@@ -2,7 +2,7 @@ import {useEffect, useRef, useState} from "react";
 import {Alert, Button, Center, Group, Loader, Modal, Stack, Text} from "@mantine/core";
 import {getActiveListingByArtworkId, purchaseListing} from "../services/api.ts";
 import {useAuth} from "../services/AuthContext.tsx";
-import type {ListingArtwork} from "../types.ts";
+import type {Artwork, ListingArtwork} from "../types.ts";
 import ArtworkDetail from "./ArtworkDetail.tsx";
 
 type Props = {
@@ -10,9 +10,10 @@ type Props = {
     onBack: () => void;
     onViewPurchases: () => void;
     onSignIn: () => void;
+    onArtistSelect?: (artwork: Artwork) => void;
 };
 
-export default function ListingDetailRoute({artworkId, onBack, onViewPurchases, onSignIn}: Props) {
+export default function ListingDetailRoute({artworkId, onBack, onViewPurchases, onSignIn, onArtistSelect}: Props) {
     const {user} = useAuth();
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [purchasing, setPurchasing] = useState(false);
@@ -98,6 +99,7 @@ export default function ListingDetailRoute({artworkId, onBack, onViewPurchases, 
             onRefresh={refreshListing}
             backLabel="Back"
             sellerName={listing.seller_name}
+            onArtistSelect={onArtistSelect}
         />
         {purchaseError && <Alert color="red" role="alert">{purchaseError}</Alert>}
         {user?.role === "Buyer" && <Button disabled={!listing.seller_id || listing.price == null}

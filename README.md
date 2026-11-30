@@ -46,6 +46,10 @@ root/
 └── package.json
 ```
 
+## AI Usage
+
+A comprehesive list of AI usage for this project is available in AI_Usage.pdf.
+
 ## Getting Started
 
 Follow these steps to install the dependencies and start the development environment.

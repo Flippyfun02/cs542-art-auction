@@ -19,6 +19,7 @@ import PurchaseListings from "./components/PurchaseListings.tsx";
 import ForYou from "./components/ForYou.tsx"
 import ArtistPage from "./components/ArtistPage.tsx";
 import {useAuth} from "./services/AuthContext.tsx";
+import ListingDetailRoute from "./components/ListingDetailRoute.tsx";
 
 export default function App() {
     // user is null when browsing as a guest
@@ -97,19 +98,19 @@ export default function App() {
         const listingArtworkId = pathname.match(/^\/listings\/artwork\/([^/]+)\/?$/)?.[1];
         if (listingArtworkId) {
             return (
-                <ArtworkDetailRoute
-                    artworkId={decodeURIComponent(listingArtworkId)}
-                    onBack={goBack}
-                    backLabel={backLabel}
-                    onArtistSelect={openArtist}
-                />
-                // <ListingDetailRoute
-                //     onViewPurchases={() => navigate("/buyer/purchases")}
-                //     onSignIn={() => navigate("/login")}
-                //     key={listingArtworkId}
+                // <ArtworkDetailRoute
                 //     artworkId={decodeURIComponent(listingArtworkId)}
-                //     onBack={() => navigate("/listings")}
+                //     onBack={goBack}
+                //     backLabel={backLabel}
+                //     onArtistSelect={openArtist}
                 // />
+                <ListingDetailRoute
+                    onViewPurchases={() => navigate("/buyer/purchases")}
+                    onSignIn={() => navigate("/login")}
+                    key={listingArtworkId}
+                    artworkId={decodeURIComponent(listingArtworkId)}
+                    onBack={() => navigate("/listings")}
+                />
             );
         }
         const artworkId = pathname.match(/^\/artwork\/([^/]+)\/?$/)?.[1];
